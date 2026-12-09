@@ -16,4 +16,4 @@ My Flight Path 2029 tracker: Arduino → ESP32 → ROS 2 → drones → a resear
 - `python tools/build.py --cdn` makes the single-file version used for the artifact version.
 - `npm test` checks that text and links from the Console, a backup or a synced Gist can't run script (Node 20 or later, no installs).
 
-Code: MIT licence, see `LICENSE`.
+Code: MIT licence, see `LICENSE`. The fonts in `ds/fonts` (Newsreader, JetBrains Mono) are under the SIL Open Font License 1.1, see the `OFL-*.txt` files beside them.
