@@ -20,6 +20,9 @@ def js(m):
     code = (ROOT / src).read_text(encoding="utf-8").replace("</script", "<\\/script")
     return "<script>\n" + code + "\n</script>"
 
+# three.js loads on idle in the site (js/app.js); the single file carries it from the start
+html = html.replace('<script defer src="data/journal.js">', '<script defer src="vendor/three.min.js"></script>
+<script defer src="data/journal.js">', 1)
 html = re.sub(r'<link rel="stylesheet" href="((?:css)/[^"]+)">', css, html)
 html = re.sub(r'<script (?:defer )?src="((?:js|data|vendor)/[^"]+)"></script>', js, html)
 out = ROOT / "dist"; out.mkdir(exist_ok=True)

@@ -606,7 +606,13 @@ scene=(function(){
   }
   api.setView&&api.setView(currentView);
   };
-  requestAnimationFrame(()=>setTimeout(init,0));
+  // three.js (about 600 KB) isn't part of the first load: it comes once the page is drawn and the browser is idle.
+  // Under reduced motion or Save-Data there is no 3D background at all. The single-file build has it inline.
+  if(REDUCE||(navigator.connection&&navigator.connection.saveData)){canvas.hidden=true; return api;}
+  const start=()=>{ if(window.THREE){init(); return;}
+    const s=document.createElement("script"); s.src="vendor/three.min.js"; s.onload=init; s.onerror=()=>{canvas.hidden=true;}; document.head.appendChild(s); };
+  const idle=()=>(window.requestIdleCallback||(f=>setTimeout(f,200)))(start,{timeout:2500});
+  if(document.readyState==="complete") idle(); else addEventListener("load",idle,{once:true});
   return api;
 })();
 
