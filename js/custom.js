@@ -7,21 +7,27 @@
   window.CUSTOM = (c && typeof c === "object") ? c : {};
   const C = window.CUSTOM;
   const obj = v => v && typeof v === "object" && !Array.isArray(v);
+  // ids and phase keys end up in markup and selectors: letters, digits, _ and - only, and a patch can't rename them
+  const KEY = /^[\w-]+$/, key = v => typeof v === "string" && KEY.test(v);
+  const phase = v => PHASES.some(p => p.k === v);
+  const strip = (x, ...ks) => { const o = Object.assign({}, x); ks.forEach(k => delete o[k]); return o; };
   try {
     if (obj(C.profile)) Object.assign(PROFILE, C.profile);
     if (obj(C.text)) Object.assign(TEXT, C.text);
     if (Array.isArray(C.countdowns)) COUNTDOWNS.splice(0, COUNTDOWNS.length, ...C.countdowns.filter(x => x && x.date));
     if (Array.isArray(C.hard)) HARD.splice(0, HARD.length, ...C.hard.filter(h => Array.isArray(h) && h[2]));
     if (obj(C.daily)) Object.assign(DAILY, C.daily);
-    if (obj(C.phases)) PHASES.forEach(p => { const x = C.phases[p.k]; if (obj(x)) Object.assign(p, x); });
+    if (obj(C.phases)) PHASES.forEach(p => { const x = C.phases[p.k]; if (obj(x)) Object.assign(p, strip(x, "k")); });
     if (Array.isArray(C.lx)) LX.splice(0, LX.length, ...C.lx);
-    if (obj(C.plan)) PLAN.forEach(p => { const x = C.plan[p.id]; if (obj(x)) Object.assign(p, x); });
-    if (obj(C.apply)) { if (Array.isArray(C.apply.countries)) APPLY.countries = C.apply.countries; if (Array.isArray(C.apply.timeline)) APPLY.timeline = C.apply.timeline; }
+    if (obj(C.plan)) PLAN.forEach(p => { const x = C.plan[p.id]; if (obj(x)) Object.assign(p, strip(x, "id", "phase")); });
+    if (obj(C.apply)) { if (Array.isArray(C.apply.countries)) APPLY.countries = C.apply.countries; if (Array.isArray(C.apply.timeline)) APPLY.timeline = C.apply.timeline.filter(r => Array.isArray(r) && key(r[2]) && phase(r[3])); }
     if (obj(C.items)) {
       Object.entries(C.items).forEach(([id, patch]) => {
+        if (!key(id)) return;
         const ix = ITEMS.findIndex(i => i.id === id);
         if (patch === null) { if (ix >= 0) ITEMS.splice(ix, 1); return; }
         if (!obj(patch)) return;
+        patch = strip(patch, "id"); if ("phase" in patch && !phase(patch.phase)) delete patch.phase;
         if (Array.isArray(patch.links) && patch.links.length) LINKS[id] = patch.links;
         if (ix >= 0) Object.assign(ITEMS[ix], patch);
         else if (patch.title && patch.phase) ITEMS.push(Object.assign({ id, target: "", due: PROFILE.end, star: false, desc: "" }, patch));

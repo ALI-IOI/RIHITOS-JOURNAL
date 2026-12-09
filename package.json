@@ -1,0 +1,8 @@
+{
+  "name": "rihitos-journal",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

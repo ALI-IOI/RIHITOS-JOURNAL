@@ -1,0 +1,17 @@
+# Every push and pull request: the escaping and link checks in tests/ pass (node --test, no installs).
+name: Tests
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: The page is valid HTML (html-validate, rules in .htmlvalidate.json)
+        run: npx -y html-validate@11 index.html
