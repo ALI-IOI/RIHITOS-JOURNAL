@@ -105,7 +105,7 @@ function renderMission(){
   document.getElementById("legs").innerHTML=MAIN.map((p,ix)=>{const its=phaseItems(p.k).filter(countable), dn=its.filter(i=>st(i.id)===2).length, pct=its.length?Math.round(dn/its.length*100):0, now=d(p.start)<=today&&today<=d(p.end);
     return `<button class="moment ph-${p.k} ${now?"now":""}" data-phase="${p.k}" type="button"><span class="mc"><span>${esc(p.code)}${now?" · NOW":""}</span><span>${esc(p.dates)}</span></span>${p.hard?'<span class="gate-tag hard">Hard gate</span>':""}<span class="mnum">0${ix+1}</span><h3>${esc(p.name)}</h3><span class="stat">${its.length} items · ${dn} done · ${pct}%</span><div class="bar"><i style="width:${pct}%"></i></div><span class="g">Gate: ${esc(p.gate)}</span></button>`;}).join("");
   const cur=MAIN.find(p=>d(p.start)<=today&&today<=d(p.end)), nxt=MAIN.find(p=>d(p.start)>today);
-  document.getElementById("todaytext").textContent=cur?`Now in ${esc(cur.code)} ${cur.name}. Gate: ${cur.gate}`:nxt?`Next: ${esc(nxt.code)} ${nxt.name}, from ${nxt.dates.split("–")[0].trim()}. Gate: ${nxt.gate}`:"All phases complete.";
+  document.getElementById("todaytext").textContent=cur?`Now in ${cur.code} ${cur.name}. Gate: ${cur.gate}`:nxt?`Next: ${nxt.code} ${nxt.name}, from ${nxt.dates.split("–")[0].trim()}. Gate: ${nxt.gate}`:"All phases complete.";
   document.getElementById("cap-now").innerHTML=cur?`Now · <b>${esc(cur.code)} ${esc(cur.name)}</b>`:nxt?`Next · <b>${esc(nxt.code)} ${esc(nxt.name)}</b>`:"";
   document.getElementById("tools").innerHTML=TOOLS.map(([n,ph,l,u])=>`<a class="tool ph-${ph}" href="${safeUrl(u)}" target="_blank" rel="noopener"><span>${esc(l)}</span><b>${esc(n)} ↗</b></a>`).join("");
   document.getElementById("buildlog").innerHTML=FLAG.map(id=>{const i=BY[id]; return `<button class="shot ph-${i.phase}" data-open="${id}" type="button"><div class="frame"><em>${esc(PH[i.phase].code)}</em><span class="st">${STATUS[st(id)]}</span><b>${id}</b></div><span class="cap">${esc(i.title)}</span><span class="sub">${esc(i.target)}</span></button>`;}).join("");
@@ -403,7 +403,7 @@ const peek=document.getElementById("peek"), scrim=document.getElementById("scrim
 let openId=null, noteTimer=null;
 function openPeek(id){const i=BY[id]; if(!i) return; openId=id;
   document.getElementById("pk-id").textContent=i.id; document.getElementById("pk-title").textContent=i.title; document.getElementById("pk-links").innerHTML=linkList(id); document.getElementById("pk-learn").hidden=!linksOf(id).length;
-  document.getElementById("pk-phase").textContent=`${esc(PH[i.phase].code)} · ${PH[i.phase].name}`;
+  document.getElementById("pk-phase").textContent=PH[i.phase].code+" · "+PH[i.phase].name;
   const tg=document.getElementById("pk-target"); tg.textContent=i.target; tg.className=isLate(i)?"due late":"";
   document.getElementById("pk-star").textContent=i.star?"★ Never cut":"Can be cut if behind";
   document.getElementById("pk-desc").textContent=i.desc; fillPeek();

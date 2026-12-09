@@ -52,3 +52,9 @@ test("the page loads the helpers before the app", () => {
   const html = read("index.html");
   assert.ok(html.indexOf('src="js/safe.js"') > -1 && html.indexOf('src="js/safe.js"') < html.indexOf('src="js/app.js"'));
 });
+
+test("text set with textContent isn't escaped (it would show &amp; and &quot;)", () => {
+  const app = read("js/app.js");
+  const bad = [...app.matchAll(/textContent=[^;]*\besc\(/g)].map(m => m[0].slice(0, 80));
+  assert.deepEqual(bad, []);
+});
