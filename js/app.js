@@ -12,7 +12,7 @@ const BY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 function renderSkills(){
   const proto=[["Stuck 30–45 min?","Check the official docs and search the forum archive first; most questions were asked before."],["Then ask","Use the question template on the Community page, in the one community that fits."],["Learn just enough","Finish the project; note what you skipped in the README's Lessons section."],["Make it stick","Write 3 Anki cards and set the K item to Done in the tracker."]];
   document.getElementById("skills").innerHTML=`<div class="proto">${proto.map(([a,b])=>`<div class="glass"><b>${a}</b><span>${b}</span></div>`).join("")}</div>`+
-  DOMAINS.map(dm=>`<div class="dom ph-${dm.k}"><h2>${esc(dm.name)}</h2><p>${esc(dm.lead)}</p><div class="sk-grid">${SKILLS.filter(s=>s.d===dm.k).map(s=>`<article class="sk glass ph-${dm.k}"><div class="top-line"><span class="kid">${s.id}</span>${pillSelect("s",s.id,st(s.id))}</div><h3>${esc(s.t)}</h3><div class="trig"><b>Learn when</b>${esc(s.when)}. ${esc(s.why)}</div><ul>${s.learn.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="links">${s.res.map(r=>`<a href="${r.u}" target="_blank" rel="noopener">${r.best?'<span class="tag best">★</span>':""}<span class="tag ${r.c==="Free"?"free":"paid"}">${r.c}</span><span class="t">${esc(r.t)} ↗</span></a>`).join("")}</div><div class="ask"><b>Ask at</b>${esc(s.ask)}</div></article>`).join("")}</div></div>`).join("");
+  DOMAINS.map(dm=>`<div class="dom ph-${dm.k}"><h2>${esc(dm.name)}</h2><p>${esc(dm.lead)}</p><div class="sk-grid">${SKILLS.filter(s=>s.d===dm.k).map(s=>`<article class="sk glass ph-${dm.k}"><div class="top-line"><span class="kid">${s.id}</span>${pillSelect("s",s.id,st(s.id))}</div><h3>${esc(s.t)}</h3><div class="trig"><b>Learn when</b>${esc(s.when)}. ${esc(s.why)}</div><ul>${s.learn.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="links">${s.res.map(r=>`<a href="${safeUrl(r.u)}" target="_blank" rel="noopener">${r.best?'<span class="tag best">★</span>':""}<span class="tag ${r.c==="Free"?"free":"paid"}">${r.c}</span><span class="t">${esc(r.t)} ↗</span></a>`).join("")}</div><div class="ask"><b>Ask at</b>${esc(s.ask)}</div></article>`).join("")}</div></div>`).join("");
 }
 function renderCommunity(){
   const tpl=`Title: [What you're doing] fails with [symptom] on [hardware/software + version]
@@ -26,14 +26,14 @@ Logs: attach the flight log / terminal output / scope capture.`;
   const rules=[["Search first","Search the forum and docs; link what you found so people see you tried."],["One problem per post","Small, specific questions get answered within hours; vague ones get ignored."],["Close the loop","Post the fix when you find it, and mark the answer. People remember who does."],["Give back","Answer beginner questions in your strongest area. It cements your own learning and builds a public reputation."]];
   document.getElementById("community").innerHTML=`<div class="sec-h" style="margin-top:20px"><h2>How to ask so experts answer</h2><small>Works on every forum, Reddit and Discord</small></div>
   <div class="cols"><pre class="ask-tpl glass">${esc(tpl)}</pre><div class="proto" style="margin:0">${rules.map(([a,b])=>`<div class="glass"><b>${a}</b><span>${b}</span></div>`).join("")}</div></div>
-  ${COMM.map(g=>`<div class="dom ph-${g.ph}"><h2>${esc(g.k)}</h2><div class="cm-grid">${g.list.map(([n,p,u,f])=>`<a class="cm glass ph-${g.ph}" href="${u}" target="_blank" rel="noopener"><span class="pf">${esc(p)}</span><span class="nm">${esc(n)} ↗</span><span class="fo">${esc(f)}</span></a>`).join("")}</div></div>`).join("")}
-  ${TEXT.communityNote?`<div class="note glass">${TEXT.communityNote}</div>`:""}`;
+  ${COMM.map(g=>`<div class="dom ph-${g.ph}"><h2>${esc(g.k)}</h2><div class="cm-grid">${g.list.map(([n,p,u,f])=>`<a class="cm glass ph-${g.ph}" href="${safeUrl(u)}" target="_blank" rel="noopener"><span class="pf">${esc(p)}</span><span class="nm">${esc(n)} ↗</span><span class="fo">${esc(f)}</span></a>`).join("")}</div></div>`).join("")}
+  ${TEXT.communityNote?`<div class="note glass">${safeHtml(TEXT.communityNote)}</div>`:""}`;
 }
 
 
 /* ---------- learning links per item ---------- */
 const linksOf=id=>LINKS[id]||(BY[id]&&BY[id].links)||[];
-const linkList=(id,cls="lk")=>linksOf(id).map(([t,u])=>`<a class="${cls}" href="${u}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("");
+const linkList=(id,cls="lk")=>linksOf(id).map(([t,u])=>`<a class="${cls}" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("");
 
 let prog={}, store=null, canWrite=true, mode="local";
 const st=id=>prog[id]?.status??0, rv=id=>prog[id]?.review??0;
@@ -53,7 +53,7 @@ let today=new Date(); today.setHours(0,0,0,0);
 const d=s=>new Date(s+"T00:00:00");
 const daysTo=s=>Math.max(0,Math.ceil((d(s)-today)/864e5));
 const isLate=it=>st(it.id)<2&&d(it.due)<today;
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// esc, safeUrl and safeHtml: js/safe.js
 const phaseItems=k=>ITEMS.filter(i=>i.phase===k);
 const countable=it=>st(it.id)!==3;
 function pillSelect(kind,id,val){const opts=(kind==="s"?STATUS:REVIEW).map((o,i)=>`<option value="${i}" ${i===val?"selected":""}>${o}</option>`).join("");
@@ -103,19 +103,19 @@ function renderMission(){
   document.getElementById("g-done").textContent=done; document.getElementById("g-total").textContent=counted.length;
   document.querySelectorAll("[data-cd]").forEach(g=>{const c=COUNTDOWNS[+g.dataset.cd]; if(!c){g.hidden=true; return;} g.hidden=false; g.querySelector("b").textContent=daysTo(c.date); g.querySelector(".cd-l").textContent=c.label; g.classList.toggle("hard",!!c.hard);});
   document.getElementById("legs").innerHTML=MAIN.map((p,ix)=>{const its=phaseItems(p.k).filter(countable), dn=its.filter(i=>st(i.id)===2).length, pct=its.length?Math.round(dn/its.length*100):0, now=d(p.start)<=today&&today<=d(p.end);
-    return `<button class="moment ph-${p.k} ${now?"now":""}" data-phase="${p.k}" type="button"><span class="mc"><span>${p.code}${now?" · NOW":""}</span><span>${esc(p.dates)}</span></span>${p.hard?'<span class="gate-tag hard">Hard gate</span>':""}<span class="mnum">0${ix+1}</span><h3>${esc(p.name)}</h3><span class="stat">${its.length} items · ${dn} done · ${pct}%</span><div class="bar"><i style="width:${pct}%"></i></div><span class="g">Gate: ${esc(p.gate)}</span></button>`;}).join("");
+    return `<button class="moment ph-${p.k} ${now?"now":""}" data-phase="${p.k}" type="button"><span class="mc"><span>${esc(p.code)}${now?" · NOW":""}</span><span>${esc(p.dates)}</span></span>${p.hard?'<span class="gate-tag hard">Hard gate</span>':""}<span class="mnum">0${ix+1}</span><h3>${esc(p.name)}</h3><span class="stat">${its.length} items · ${dn} done · ${pct}%</span><div class="bar"><i style="width:${pct}%"></i></div><span class="g">Gate: ${esc(p.gate)}</span></button>`;}).join("");
   const cur=MAIN.find(p=>d(p.start)<=today&&today<=d(p.end)), nxt=MAIN.find(p=>d(p.start)>today);
-  document.getElementById("todaytext").textContent=cur?`Now in ${cur.code} ${cur.name}. Gate: ${cur.gate}`:nxt?`Next: ${nxt.code} ${nxt.name}, from ${nxt.dates.split("–")[0].trim()}. Gate: ${nxt.gate}`:"All phases complete.";
-  document.getElementById("cap-now").innerHTML=cur?`Now · <b>${cur.code} ${esc(cur.name)}</b>`:nxt?`Next · <b>${nxt.code} ${esc(nxt.name)}</b>`:"";
-  document.getElementById("tools").innerHTML=TOOLS.map(([n,ph,l,u])=>`<a class="tool ph-${ph}" href="${u}" target="_blank" rel="noopener"><span>${esc(l)}</span><b>${esc(n)} ↗</b></a>`).join("");
-  document.getElementById("buildlog").innerHTML=FLAG.map(id=>{const i=BY[id]; return `<button class="shot ph-${i.phase}" data-open="${id}" type="button"><div class="frame"><em>${PH[i.phase].code}</em><span class="st">${STATUS[st(id)]}</span><b>${id}</b></div><span class="cap">${esc(i.title)}</span><span class="sub">${esc(i.target)}</span></button>`;}).join("");
+  document.getElementById("todaytext").textContent=cur?`Now in ${esc(cur.code)} ${cur.name}. Gate: ${cur.gate}`:nxt?`Next: ${esc(nxt.code)} ${nxt.name}, from ${nxt.dates.split("–")[0].trim()}. Gate: ${nxt.gate}`:"All phases complete.";
+  document.getElementById("cap-now").innerHTML=cur?`Now · <b>${esc(cur.code)} ${esc(cur.name)}</b>`:nxt?`Next · <b>${esc(nxt.code)} ${esc(nxt.name)}</b>`:"";
+  document.getElementById("tools").innerHTML=TOOLS.map(([n,ph,l,u])=>`<a class="tool ph-${ph}" href="${safeUrl(u)}" target="_blank" rel="noopener"><span>${esc(l)}</span><b>${esc(n)} ↗</b></a>`).join("");
+  document.getElementById("buildlog").innerHTML=FLAG.map(id=>{const i=BY[id]; return `<button class="shot ph-${i.phase}" data-open="${id}" type="button"><div class="frame"><em>${esc(PH[i.phase].code)}</em><span class="st">${STATUS[st(id)]}</span><b>${id}</b></div><span class="cap">${esc(i.title)}</span><span class="sub">${esc(i.target)}</span></button>`;}).join("");
   const list=[...ITEMS.filter(i=>st(i.id)===1),...ITEMS.filter(i=>st(i.id)===0).sort((a,b)=>a.due.localeCompare(b.due))].slice(0,7);
   document.getElementById("upnext").innerHTML=list.length?list.map(i=>`<div class="list-row" data-open="${i.id}" tabindex="0" role="button"><span class="idb ph-${i.phase}">${i.id}</span><span class="t">${esc(i.title)}${i.star?'<span class="star">★</span>':""}</span><span class="when ${isLate(i)?"due late":""}">${st(i.id)===1?"In progress":esc(i.target)}</span></div>`).join(""):`<div class="empty">Everything is done or skipped.</div>`;
-  document.getElementById("harddates").innerHTML=HARD.map(([w,t,iso,h,u])=>`<div class="kv">${u?`<a href="${u}" target="_blank" rel="noopener"><span>${esc(t)} ↗</span></a>`:`<span>${esc(t)}</span>`}<b class="${h?"crit":""}">${w} · ${daysTo(iso)} d</b></div>`).join("");
+  document.getElementById("harddates").innerHTML=HARD.map(([w,t,iso,h,u])=>`<div class="kv">${u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener"><span>${esc(t)} ↗</span></a>`:`<span>${esc(t)}</span>`}<b class="${h?"crit":""}">${w} · ${daysTo(iso)} d</b></div>`).join("");
 }
 
 const fPhase=document.getElementById("f-phase"), fStatus=document.getElementById("f-status"), q=document.getElementById("q"), fStar=document.getElementById("f-star"), fLate=document.getElementById("f-late");
-fPhase.innerHTML=`<option value="">All tracks</option>`+PHASES.map(p=>`<option value="${p.k}">${p.code} · ${esc(p.name)}</option>`).join("");
+fPhase.innerHTML=`<option value="">All tracks</option>`+PHASES.map(p=>`<option value="${p.k}">${esc(p.code)} · ${esc(p.name)}</option>`).join("");
 [fPhase,fStatus].forEach(el=>el.addEventListener("change",renderTracker)); q.addEventListener("input",renderTracker);
 const toggle=b=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true"), on=b=>b.getAttribute("aria-pressed")==="true";
 [fStar,fLate].forEach(b=>b.addEventListener("click",()=>{toggle(b);renderTracker();}));
@@ -126,12 +126,12 @@ function renderTracker(){
   let html="";
   PHASES.forEach(p=>{const its=rows.filter(i=>i.phase===p.k); if(!its.length) return; const all=phaseItems(p.k).filter(countable);
     html+=`<tr class="group-row ph-${p.k}"><td colspan="6">${esc(p.name)}<small>${p.dates} · ${all.filter(x=>st(x.id)===2).length}/${all.length} done</small></td></tr>`;
-    its.forEach(i=>{html+=`<tr class="row"><td class="idc"><span class="idb ph-${i.phase}">${i.id}</span></td><td class="title" data-open="${i.id}"><span class="nm">${esc(i.title)}</span>${i.star?'<span class="star" title="Never cut">★</span>':""}${linksOf(i.id).length?`<span class="link-count" title="Learning links">${linksOf(i.id).length} links</span>`:""}<span class="open">Open</span></td><td><span class="phase-tag ph-${i.phase}">${PH[i.phase].code}</span></td><td><span class="due ${isLate(i)?"late":""}">${esc(i.target)}</span></td><td>${pillSelect("s",i.id,st(i.id))}</td><td>${pillSelect("r",i.id,rv(i.id))}</td></tr>`;});});
+    its.forEach(i=>{html+=`<tr class="row"><td class="idc"><span class="idb ph-${i.phase}">${i.id}</span></td><td class="title" data-open="${i.id}"><span class="nm">${esc(i.title)}</span>${i.star?'<span class="star" title="Never cut">★</span>':""}${linksOf(i.id).length?`<span class="link-count" title="Learning links">${linksOf(i.id).length} links</span>`:""}<span class="open">Open</span></td><td><span class="phase-tag ph-${i.phase}">${esc(PH[i.phase].code)}</span></td><td><span class="due ${isLate(i)?"late":""}">${esc(i.target)}</span></td><td>${pillSelect("s",i.id,st(i.id))}</td><td>${pillSelect("r",i.id,rv(i.id))}</td></tr>`;});});
   document.getElementById("tbody").innerHTML=html||`<tr><td colspan="6" class="empty">No items match these filters.</td></tr>`;
 }
 
 const bPhase=document.getElementById("b-phase");
-bPhase.innerHTML=PHASES.map(p=>`<option value="${p.k}">${p.code} · ${esc(p.name)}</option>`).join("")+`<option value="">All tracks</option>`;
+bPhase.innerHTML=PHASES.map(p=>`<option value="${p.k}">${esc(p.code)} · ${esc(p.name)}</option>`).join("")+`<option value="">All tracks</option>`;
 bPhase.addEventListener("change",renderBoard);
 function renderBoard(){const its=ITEMS.filter(i=>!bPhase.value||i.phase===bPhase.value);
   document.getElementById("board").innerHTML=STATUS.map((s,si)=>{const col=its.filter(i=>st(i.id)===si), shown=col.slice(0,40);
@@ -145,7 +145,7 @@ boardEl.addEventListener("dragend",()=>{dragId=null; boardEl.querySelectorAll(".
 function renderPlan(){
   document.getElementById("toc").innerHTML=PLAN.map(s=>`<a href="#sec-${s.id}">${esc(s.h.split(":")[0])}</a>`).join("");
   document.getElementById("doc").innerHTML=PLAN.map(s=>{let extra=""; if(s.phase){extra=`<div class="proj">${phaseItems(s.phase).map(i=>`<span class="mono">${i.id}</span><span>${esc(i.title)}${i.star?' <span class="star">★</span>':""} <span style="color:var(--faint)">· ${esc(i.target)} · ${STATUS[st(i.id)]}</span>${linksOf(i.id).length?`<span class="lks">${linkList(i.id)}</span>`:""}</span>`).join("")}</div><div class="gate"><b>Gate</b>${esc(PH[s.phase].gate)}</div>`;}
-    return `<section id="sec-${s.id}" class="glass ${s.phase?"ph-"+s.phase:""}"><h2>${esc(s.h)}</h2><span class="sub">${esc(s.sub)}</span>${s.body}${extra}</section>`;}).join("");
+    return `<section id="sec-${s.id}" class="glass ${s.phase?"ph-"+s.phase:""}"><h2>${esc(s.h)}</h2><span class="sub">${esc(s.sub)}</span>${safeHtml(s.body)}${extra}</section>`;}).join("");
 }
 document.getElementById("toc").addEventListener("click",e=>{const a=e.target.closest("a"); if(!a) return; e.preventDefault(); const el=document.querySelector(a.getAttribute("href")); if(el) window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-90,behavior:"smooth"});});
 
@@ -162,11 +162,11 @@ function renderBooks(){
   const focusQ=document.activeElement&&document.activeElement.id==="bk-q";
   const list=BOOKS.filter(b=>(!bkEss||b.ess)&&(!bkFree||b.cost==="Free")&&(!bkHide||st(b.id)!==2)&&(!bkQ||(b.t+" "+b.by).toLowerCase().includes(bkQ.toLowerCase())));
   const shelves=SHELVES.map(([k,n])=>{const bs=list.filter(b=>b.sh===k); if(!bs.length) return "";
-    return `<div class="bk-shelf glass"><div class="bk-vlabel">${esc(n)}</div><div class="bk-row">${bs.map(b=>`<article class="bk-card${st(b.id)===2?" is-done":""}">${cover(b)}<div class="bk-info"><div class="bk-tags">${b.ess?'<span class="tag best">★ Essential</span>':""}<span class="tag ${b.cost==="Free"?"free":"paid"}">${b.cost}</span></div><h3>${esc(b.t)}</h3><div class="bk-by">${esc(b.by)} · ${esc(b.pub)}</div><div class="bk-when">${esc(b.when)}</div><p class="bk-read"><b>Read:</b> ${esc(b.read)}</p><div class="bk-act"><a class="bk-open" href="${b.url}" target="_blank" rel="noopener">Open ↗</a>${pillSelect("s",b.id,st(b.id))}</div></div></article>`).join("")}</div><div class="bk-ledge" aria-hidden="true"></div></div>`;}).join("");
+    return `<div class="bk-shelf glass"><div class="bk-vlabel">${esc(n)}</div><div class="bk-row">${bs.map(b=>`<article class="bk-card${st(b.id)===2?" is-done":""}">${cover(b)}<div class="bk-info"><div class="bk-tags">${b.ess?'<span class="tag best">★ Essential</span>':""}<span class="tag ${b.cost==="Free"?"free":"paid"}">${b.cost}</span></div><h3>${esc(b.t)}</h3><div class="bk-by">${esc(b.by)} · ${esc(b.pub)}</div><div class="bk-when">${esc(b.when)}</div><p class="bk-read"><b>Read:</b> ${esc(b.read)}</p><div class="bk-act"><a class="bk-open" href="${safeUrl(b.url)}" target="_blank" rel="noopener">Open ↗</a>${pillSelect("s",b.id,st(b.id))}</div></div></article>`).join("")}</div><div class="bk-ledge" aria-hidden="true"></div></div>`;}).join("");
   host.innerHTML=`<div class="bk-stage glass"><div class="bk-hero">
     <div class="bk-intro"><h2>Read<br>next</h2><p>The next essential book you haven't finished.</p><input id="bk-q" class="bk-search" type="search" placeholder="Titles or authors" value="${esc(bkQ)}" aria-label="Search books"></div>
     <div class="bk-feature">${cover(f,1)}</div>
-    <div class="bk-side"><div class="bk-vlabel">Why this one</div><div class="bk-why"><div class="bk-why-t">${esc(f.t)}</div><div class="bk-by">${esc(f.by)}</div><p>${esc(f.why)}</p><p class="bk-read"><b>Read:</b> ${esc(f.read)}</p><a class="bk-open dark" href="${f.url}" target="_blank" rel="noopener">Open ↗</a></div></div>
+    <div class="bk-side"><div class="bk-vlabel">Why this one</div><div class="bk-why"><div class="bk-why-t">${esc(f.t)}</div><div class="bk-by">${esc(f.by)}</div><p>${esc(f.why)}</p><p class="bk-read"><b>Read:</b> ${esc(f.read)}</p><a class="bk-open dark" href="${safeUrl(f.url)}" target="_blank" rel="noopener">Open ↗</a></div></div>
     <div class="bk-side"><div class="bk-vlabel">Your shelf</div><div class="bk-prog glass"><div class="bk-big">${done}<span>/${BOOKS.length}</span></div><div class="bk-by">books done</div><div class="bk-bar"><i style="width:${Math.round(essDone/essAll.length*100)}%"></i></div><div class="bk-by">${essDone} of ${essAll.length} essentials</div><div class="bk-fs"><span>${esc(f.when)}</span>${pillSelect("s",f.id,st(f.id))}</div></div></div>
   </div><div class="bk-ledge big" aria-hidden="true"></div></div>
   <div class="toolbar bk-tools"><button class="chip glass" data-bk="ess" aria-pressed="${bkEss}">★ Essential only</button><button class="chip glass" data-bk="free" aria-pressed="${bkFree}">Free only</button><button class="chip glass" data-bk="hide" aria-pressed="${bkHide}">Hide finished</button></div>
@@ -377,33 +377,33 @@ addEventListener("resize",()=>{if(HM.on){hmMeasure(); HM.cntSet=0; [...document.
 
 function renderLearn(){
   const out=TRACKS.filter(t=>!lTrack.value||t.k===lTrack.value).map(t=>{const rs=RES.filter(r=>r.track===t.k&&(!on(lFree)||r.cost==="Free")&&(!on(lPaid)||r.cost==="Paid")&&(!on(lBest)||r.best)); if(!rs.length) return "";
-    return `<div class="res-group ph-${t.ph}"><h2>${esc(t.name)}</h2><p>${esc(t.lead)}</p><div class="res-grid">${rs.map(r=>`<article class="res glass ph-${t.ph}"><div class="tags">${r.mine?'<span class="tag mine">For you</span>':""}${r.best?'<span class="tag best">★ Best pick</span>':""}<span class="tag ${r.cost==="Free"?"free":"paid"}">${r.cost}</span><span class="tag">${esc(r.kind)}</span></div><h3><a href="${r.url}" target="_blank" rel="noopener">${esc(r.title)}</a></h3><div class="by">${esc(r.by)}</div><p>${esc(r.why)}</p><div class="when">${esc(r.when)}</div></article>`).join("")}</div></div>`;}).join("");
+    return `<div class="res-group ph-${t.ph}"><h2>${esc(t.name)}</h2><p>${esc(t.lead)}</p><div class="res-grid">${rs.map(r=>`<article class="res glass ph-${t.ph}"><div class="tags">${r.mine?'<span class="tag mine">For you</span>':""}${r.best?'<span class="tag best">★ Best pick</span>':""}<span class="tag ${r.cost==="Free"?"free":"paid"}">${r.cost}</span><span class="tag">${esc(r.kind)}</span></div><h3><a href="${safeUrl(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></h3><div class="by">${esc(r.by)}</div><p>${esc(r.why)}</p><div class="when">${esc(r.when)}</div></article>`).join("")}</div></div>`;}).join("");
   document.getElementById("learn").innerHTML=out||`<div class="note glass">No materials match these filters.</div>`;
 }
 
 function renderCred(){
-  document.getElementById("cred").innerHTML=CREDS.map(t=>`<div class="tier"><div class="tier-h"><h2>${t.tier}</h2><span>${esc(t.lead)}</span></div><div class="cred-grid">${t.items.map(c=>`<article class="cred glass"><h3><a href="${c.url}" target="_blank" rel="noopener" style="text-decoration:none">${esc(c.name)} ↗</a></h3><dl><dt>By</dt><dd>${esc(c.by)}</dd><dt>Evaluated</dt><dd>${esc(c.how)}</dd><dt>When</dt><dd>${esc(c.when)}</dd><dt>Cost</dt><dd>${esc(c.cost)}</dd><dt>Value</dt><dd><span class="value" role="img" aria-label="Value ${c.val} of 5">${[1,2,3,4,5].map(n=>`<i class="${n<=c.val?"on":""}"></i>`).join("")}</span></dd></dl><p style="margin:0;font-size:14px;color:var(--muted)">${esc(c.why)}</p></article>`).join("")}</div></div>`).join("")+(TEXT.credNote?`<div class="note glass">${TEXT.credNote}</div>`:"");
+  document.getElementById("cred").innerHTML=CREDS.map(t=>`<div class="tier"><div class="tier-h"><h2>${t.tier}</h2><span>${esc(t.lead)}</span></div><div class="cred-grid">${t.items.map(c=>`<article class="cred glass"><h3><a href="${safeUrl(c.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(c.name)} ↗</a></h3><dl><dt>By</dt><dd>${esc(c.by)}</dd><dt>Evaluated</dt><dd>${esc(c.how)}</dd><dt>When</dt><dd>${esc(c.when)}</dd><dt>Cost</dt><dd>${esc(c.cost)}</dd><dt>Value</dt><dd><span class="value" role="img" aria-label="Value ${c.val} of 5">${[1,2,3,4,5].map(n=>`<i class="${n<=c.val?"on":""}"></i>`).join("")}</span></dd></dl><p style="margin:0;font-size:14px;color:var(--muted)">${esc(c.why)}</p></article>`).join("")}</div></div>`).join("")+(TEXT.credNote?`<div class="note glass">${safeHtml(TEXT.credNote)}</div>`:"");
 }
 
 function renderPort(){
   const {links:CHL,channels:ch,readme:tpl,docs:cv}=PORT;
-  document.getElementById("port").innerHTML=`<div class="chan-grid">${ch.map(c=>`<article class="chan glass"><span class="k">${c.k}</span><h3>${c.h}</h3><ul>${c.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="lks">${(CHL[c.h]||[]).map(([t,u])=>`<a class="lk" href="${u}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div><div class="cad">${esc(c.cad)}</div></article>`).join("")}</div>
+  document.getElementById("port").innerHTML=`<div class="chan-grid">${ch.map(c=>`<article class="chan glass"><span class="k">${c.k}</span><h3>${c.h}</h3><ul>${c.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="lks">${(CHL[c.h]||[]).map(([t,u])=>`<a class="lk" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div><div class="cad">${esc(c.cad)}</div></article>`).join("")}</div>
   <div class="sec-h"><h2>README template</h2><small>Copy into every project repo</small></div><pre class="tpl glass">${esc(tpl)}</pre>
   <div class="sec-h"><h2>Application documents</h2><small>What turns the portfolio into an offer</small></div><div class="cv-grid">${cv.map(([a,b])=>`<div class="cv glass"><b>${a}</b><span>${esc(b)}</span></div>`).join("")}</div>`;
 }
 
 function renderApply(){
   const {countries:C,timeline:T}=APPLY;
-  document.getElementById("apply").innerHTML=`<div class="country-grid">${C.map(c=>`<article class="country glass ph-${c.ph}"><div class="flagline"><h3>${c.n}</h3><span class="role">${c.role}</span></div><ul>${c.li.map(x=>`<li>${x}</li>`).join("")}</ul><div class="uni">${esc(c.uni)}</div><div class="tags">${c.links.map(([a,u])=>`<a class="tag" href="${u}" target="_blank" rel="noopener" style="text-decoration:none">${esc(a)} ↗</a>`).join("")}</div></article>`).join("")}</div>
+  document.getElementById("apply").innerHTML=`<div class="country-grid">${C.map(c=>`<article class="country glass ph-${c.ph}"><div class="flagline"><h3>${esc(c.n)}</h3><span class="role">${esc(c.role)}</span></div><ul>${c.li.map(x=>`<li>${safeHtml(x)}</li>`).join("")}</ul><div class="uni">${esc(c.uni)}</div><div class="tags">${c.links.map(([a,u])=>`<a class="tag" href="${safeUrl(u)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(a)} ↗</a>`).join("")}</div></article>`).join("")}</div>
   <div class="sec-h"><h2>Application timeline</h2><small>Diamond markers are hard deadlines</small></div>
-  <div class="timeline glass">${T.map(([w,t,id,ph,h])=>`<div class="tl ph-${ph} ${h?"hard":""}" data-open="${id}" style="cursor:pointer"><span class="d">${w}</span><span class="m"></span><span class="t"><b>${esc(t)}</b><span>${id} · ${STATUS[st(id)]}</span></span></div>`).join("")}</div>`;
+  <div class="timeline glass">${T.map(([w,t,id,ph,h])=>`<div class="tl ph-${ph} ${h?"hard":""}" data-open="${id}" style="cursor:pointer"><span class="d">${esc(w)}</span><span class="m"></span><span class="t"><b>${esc(t)}</b><span>${esc(id)} · ${STATUS[st(id)]}</span></span></div>`).join("")}</div>`;
 }
 
 const peek=document.getElementById("peek"), scrim=document.getElementById("scrim"), ta=document.getElementById("pk-notes");
 let openId=null, noteTimer=null;
 function openPeek(id){const i=BY[id]; if(!i) return; openId=id;
   document.getElementById("pk-id").textContent=i.id; document.getElementById("pk-title").textContent=i.title; document.getElementById("pk-links").innerHTML=linkList(id); document.getElementById("pk-learn").hidden=!linksOf(id).length;
-  document.getElementById("pk-phase").textContent=`${PH[i.phase].code} · ${PH[i.phase].name}`;
+  document.getElementById("pk-phase").textContent=`${esc(PH[i.phase].code)} · ${PH[i.phase].name}`;
   const tg=document.getElementById("pk-target"); tg.textContent=i.target; tg.className=isLate(i)?"due late":"";
   document.getElementById("pk-star").textContent=i.star?"★ Never cut":"Can be cut if behind";
   document.getElementById("pk-desc").textContent=i.desc; fillPeek();
@@ -620,7 +620,7 @@ const hm2m=s=>{const [h,m]=String(s||"0:0").split(":").map(Number); return (h||0
 const m2hm=m=>String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 
 /* ---------- fill personal text from data ---------- */
-document.querySelectorAll("[data-t]").forEach(el=>{const v=TEXT[el.dataset.t]; if(v!=null) el.innerHTML=v;});
+document.querySelectorAll("[data-t]").forEach(el=>{const v=TEXT[el.dataset.t]; if(v!=null) el.innerHTML=safeHtml(v);});
 (function(){const h=document.getElementById("hm-name"); if(!h) return; const w=(PROFILE.titleWords||[PROFILE.title]).filter(Boolean); let n=0;
   h.setAttribute("aria-label",PROFILE.title||w.join(" ")); h.dataset.text=w.join("\n");
   h.innerHTML=w.map((word,i)=>`<span class="hm-w${i?" j":""}">${[...word].map(ch=>`<span style="--l:${n++}">${esc(ch)}</span>`).join("")}</span>`).join("");})();
@@ -952,7 +952,7 @@ function wzRender(){
     `<fieldset class="wz-f"><legend>Already comfortable with</legend><div class="wz-chips">${[["py","Python"],["cpp","C or C++"],["la","Linear algebra"]].map(([v,l])=>chip("knows",v,l,(WZ.knows||[]).includes(v))).join("")}</div></fieldset>`;
   if(wzStep===3){ h=`<fieldset class="wz-f"><legend>What kind of robots?</legend><div class="wz-chips">${Object.entries(F).map(([k,f])=>chip("focus",k,f.label,WZ.focus===k,"radio")).join("")}</div></fieldset>`+
     `<fieldset class="wz-f"><legend>After this roadmap I want to…</legend><div class="wz-chips">${[["abroad","Study abroad (Master's / PhD)"],["home","Grad school at home"],["job","Get a robotics job"],["startup","Build my own product"]].map(([v,l])=>chip("goal",v,l,WZ.goal===v,"radio")).join("")}</div></fieldset>`;
-    if(WZ.goal==="abroad") h+=`<fieldset class="wz-f"><legend>Where? Pick one or more</legend><div class="wz-routes">${Object.entries(R).map(([k,r])=>`<label class="wz-route"><input type="checkbox" name="routes" value="${k}" ${(WZ.routes||[]).includes(k)?"checked":""}><b>${esc(r.n)}</b><small>${esc(r.fact)}</small>${r.src?`<a href="${r.src}" target="_blank" rel="noopener">Official page ↗</a>`:""}</label>`).join("")}</div></fieldset>`+
+    if(WZ.goal==="abroad") h+=`<fieldset class="wz-f"><legend>Where? Pick one or more</legend><div class="wz-routes">${Object.entries(R).map(([k,r])=>`<label class="wz-route"><input type="checkbox" name="routes" value="${k}" ${(WZ.routes||[]).includes(k)?"checked":""}><b>${esc(r.n)}</b><small>${esc(r.fact)}</small>${r.src?`<a href="${safeUrl(r.src)}" target="_blank" rel="noopener">Official page ↗</a>`:""}</label>`).join("")}</div></fieldset>`+
       `<div class="wz-row">${`<label class="wz-f">Programme starts (month)<select name="intakeM">${MON12.map((m,i)=>`<option value="${i+1}" ${+WZ.intakeM===i+1?"selected":""}>${m}</option>`).join("")}</select></label>`}${tf("intakeY","Programme starts (year)",WZ.intakeY,"number",'min="2026" max="2040"')}</div>`;
     else h+=`<p class="wz-help">You can switch to studying abroad later by running this setup again.</p>`;}
   if(wzStep===4) h=`<label class="wz-f">Hours you can give each week: <b id="wz-hv">${esc(WZ.hours)} h</b><input type="range" name="hours" min="4" max="35" step="1" value="${esc(WZ.hours)}"></label>`+
@@ -967,7 +967,7 @@ function wzRender(){
   if(wzStep===7){ const p=wzPlan(); h=`<div class="wz-review"><p>Here is what will be built. Nothing changes until you press <b>Build my journal</b>.</p>
     <dl><dt>Journal</dt><dd>${esc(p.titleWords.join(" "))} · ${esc(WZ.city||"—")}</dd><dt>Journey</dt><dd>${esc(p.span)} · about ${p.hoursTotal} usable hours</dd>
     <dt>Phases</dt><dd><ul>${p.phases.map(x=>`<li><b>${esc(x.code)}</b> ${esc(x.name)} · ${esc(x.dates)}${x.skip?" · <i>already known, kept as a short review</i>":""}</li>`).join("")}</ul></dd>
-    <dt>Deadlines</dt><dd>${p.hard.length?`<ul>${p.hard.map(x=>`<li>${esc(x[1])} · <b>${esc(x[2])}</b>${x[4]?` · <a href="${x[4]}" target="_blank" rel="noopener">source ↗</a>`:""}</li>`).join("")}</ul>`:"No external deadlines for this goal."}</dd>
+    <dt>Deadlines</dt><dd>${p.hard.length?`<ul>${p.hard.map(x=>`<li>${esc(x[1])} · <b>${esc(x[2])}</b>${x[4]?` · <a href="${safeUrl(x[4])}" target="_blank" rel="noopener">source ↗</a>`:""}</li>`).join("")}</ul>`:"No external deadlines for this goal."}</dd>
     <dt>Daily plan</dt><dd>${DN.map((n,i)=>`${n} ${p.daily.targets[i]} h`).join(" · ")}</dd>
     <dt>Learning</dt><dd>${p.mine} resources from your platforms marked “For you”${WZ.paid==="free"?" · free only":""} · ${({video:"video links first",read:"docs and books first",build:"project links first"})[WZ.style]||""}</dd><dt>Parts</dt><dd>${p.inv.length} owned · ${p.buy.length} to buy over time</dd></dl>
     ${p.warn.length?`<div class="wz-warn">${p.warn.map(w=>`<p>⚠ ${esc(w)}</p>`).join("")}</div>`:""}
@@ -1166,11 +1166,11 @@ function renderInbox(){
   document.getElementById("ib-filter").innerHTML=[["all","All"],["pin","Pinned"],["gm","Gmail"],["gh","GitHub"],["rd","Reddit"]].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${ibFilter===k}">${l}${counts[k]?" "+counts[k]:""}</button>`).join("");
   const list=all.filter(i=>ibFilter==="all"||i.src===ibFilter);
   const lab={pin:"PIN",gh:"GITHUB",gm:"GMAIL",rd:"REDDIT"};
-  document.getElementById("ib-list").innerHTML=list.length?list.map(i=>`<li class="ib-it${i.unread?" new":""}${i.done?" done":""}"><span class="ib-tag ib-${i.src}">${lab[i.src]}</span><div class="ib-tx">${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>`:`<b>${esc(i.title)}</b>`}<small>${esc(i.sub||"")}${i.due?` · due ${esc(i.due)}${!i.done&&d(i.due)<today?" (late)":""}`:""}</small></div><span class="ib-when">${i.when?ago(i.when):""}</span>${i.src==="pin"?`<span class="ib-pa"><button type="button" class="dl-btn" data-pdone="${i.id}" aria-label="${i.done?"Mark not done":"Mark done"}">${i.done?"↺":"✓"}</button><button type="button" class="dl-btn" data-pdel="${i.id}" aria-label="Delete pin">×</button></span>`:""}</li>`).join(""):`<li class="ib-empty">${ibFilter==="all"?"Nothing here yet. Pin a link, or connect a service on the left.":"Nothing from this source."}</li>`;
+  document.getElementById("ib-list").innerHTML=list.length?list.map(i=>`<li class="ib-it${i.unread?" new":""}${i.done?" done":""}"><span class="ib-tag ib-${i.src}">${lab[i.src]}</span><div class="ib-tx">${i.url?`<a href="${safeUrl(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>`:`<b>${esc(i.title)}</b>`}<small>${esc(i.sub||"")}${i.due?` · due ${esc(i.due)}${!i.done&&d(i.due)<today?" (late)":""}`:""}</small></div><span class="ib-when">${i.when?ago(i.when):""}</span>${i.src==="pin"?`<span class="ib-pa"><button type="button" class="dl-btn" data-pdone="${i.id}" aria-label="${i.done?"Mark not done":"Mark done"}">${i.done?"↺":"✓"}</button><button type="button" class="dl-btn" data-pdel="${i.id}" aria-label="Delete pin">×</button></span>`:""}</li>`).join(""):`<li class="ib-empty">${ibFilter==="all"?"Nothing here yet. Pin a link, or connect a service on the left.":"Nothing from this source."}</li>`;
   const conn=Object.keys(SRC).filter(k=>(IB[k]||{}).token).map(k=>SRC[k].n);
   document.getElementById("ib-sub").textContent=(conn.length?"Connected: "+conn.join(", "):"No services connected")+` · ${Object.values(pins).filter(p=>!p.del).length} pinned`;
   const on=new Set(IB.quick||["linkedin","x","discord","youtube"]), custom=IB.qcustom||[];
-  document.getElementById("ib-qgrid").innerHTML=[...QL.filter(q=>on.has(q[0])),...custom.map((c,i)=>["c"+i,c[0],c[1]])].map(([k,n,u])=>`<a class="ib-q" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")||`<span class="cs-note">No quick links chosen.</span>`;
+  document.getElementById("ib-qgrid").innerHTML=[...QL.filter(q=>on.has(q[0])),...custom.map((c,i)=>["c"+i,c[0],c[1]])].map(([k,n,u])=>`<a class="ib-q" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")||`<span class="cs-note">No quick links chosen.</span>`;
   const qf=document.getElementById("ib-qform"); qf.hidden=!ibQEdit;
   if(ibQEdit) qf.innerHTML=`<div class="wz-chips">${QL.map(([k,n])=>`<label class="wz-chip"><input type="checkbox" data-ql="${k}" ${on.has(k)?"checked":""}><span>${n}</span></label>`).join("")}</div>
     ${custom.map((c,i)=>`<div class="cs-item"><span class="t">${esc(c[0])}</span><span></span><span></span><button type="button" class="dl-btn" data-qdel="${i}">×</button></div>`).join("")}
