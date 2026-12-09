@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -10,7 +10,7 @@
 <meta name="description" content="Rihito's Journal: a field log of every robotics build on the way from a first Arduino circuit to ESP32, ROS 2, autonomous drones and a research Masters, with phases, gates and a daily tracker.">
 <meta name="author" content="Rihito">
 <link rel="canonical" href="https://ali-ioi.github.io/RIHITOS-JOURNAL/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0b14'/%3E%3Ctext x='16' y='23' font-family='Arial,sans-serif' font-size='19' font-weight='900' text-anchor='middle' fill='%23ff2a6d'%3ER%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%230b0b14'/%3E%3Ctext%20x='16'%20y='23'%20font-family='Arial,sans-serif'%20font-size='19'%20font-weight='900'%20text-anchor='middle'%20fill='%23ff2a6d'%3ER%3C/text%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ali-ioi.github.io/RIHITOS-JOURNAL/">
 <meta property="og:title" content="Rihito's Journal – Flight Path 2029">
@@ -31,6 +31,7 @@
 
 <header class="top">
   <div class="wrap">
+    <!-- [html-validate-disable-next wcag/h30: the brand name is filled in from data/journal.js by script] -->
     <a class="brand" href="#" id="home-link">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="5" r="3" fill="none" stroke="var(--accent)" stroke-width="1.8"/><circle cx="19" cy="5" r="3" fill="none" stroke="var(--blue)" stroke-width="1.8"/><circle cx="5" cy="19" r="3" fill="none" stroke="var(--good)" stroke-width="1.8"/><circle cx="19" cy="19" r="3" fill="none" stroke="var(--crit)" stroke-width="1.8"/><path d="M7 7l10 10M17 7L7 17" stroke="var(--fg)" stroke-width="1.8"/></svg>
       <span class="brand-n" data-t="brand"></span><small class="brand-s" data-t="brandSub"></small>
@@ -46,7 +47,7 @@
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-label="Menu">
   <button class="close" id="menu-close" type="button">Close</button>
-  <nav id="overlay-nav"></nav>
+  <nav id="overlay-nav" aria-label="All pages"></nav>
 </div>
 
 <main class="wrap">
@@ -75,7 +76,7 @@
         <p class="lx-kicker hm-kick" data-t="kicker"></p>
         <p class="lx-sub hm-line" id="hm-line"></p>
       </div>
-      <div class="hm-stage" id="hm-stage" aria-label="Cards: scroll or swipe to browse, click to open">
+      <div class="hm-stage" id="hm-stage" role="region" aria-label="Cards: scroll or swipe to browse, click to open">
         <div class="hm-rail" id="deck"></div>
       </div>
       <div class="hm-hud" id="hm-hud">
@@ -130,15 +131,15 @@
   <section class="view" id="view-tracker" hidden>
     <div class="view-head"><div class="eyebrow">Database</div><h1>Tracker</h1><p>Every project, credential, portfolio step and application. Set status and spaced-review progress; click a row for details and notes.</p></div>
     <div class="tr-top">
-      <div class="stat-card glass"><div class="hd"><div><h3>Progress</h3><div class="sub">Share of all items planned vs done, by month</div></div><div class="legend-s"><span><i style="background:var(--faint)"></i>Planned</span><span><i style="background:var(--accent)"></i>Done</span></div></div><div class="chart-wrap" id="chart"></div></div>
+      <div class="stat-card glass"><div class="hd"><div><h2>Progress</h2><div class="sub">Share of all items planned vs done, by month</div></div><div class="legend-s"><span><i style="background:var(--faint)"></i>Planned</span><span><i style="background:var(--accent)"></i>Done</span></div></div><div class="chart-wrap" id="chart"></div></div>
       <div class="goals" id="goals"></div>
     </div>
     <div class="toolbar">
       <input class="search glass" id="q" type="search" placeholder="Search items" aria-label="Search items">
       <select class="glass" id="f-phase" aria-label="Filter by track"></select>
       <select class="glass" id="f-status" aria-label="Filter by status"><option value="">Any status</option><option value="0">Not started</option><option value="1">In progress</option><option value="2">Done</option><option value="3">Skipped</option></select>
-      <button class="chip glass" id="f-star" aria-pressed="false">★ only</button>
-      <button class="chip glass" id="f-late" aria-pressed="false">Overdue</button>
+      <button type="button" class="chip glass" id="f-star" aria-pressed="false">★ only</button>
+      <button type="button" class="chip glass" id="f-late" aria-pressed="false">Overdue</button>
     </div>
     <div class="table-wrap glass"><table><thead><tr><th>ID</th><th>Item</th><th>Track</th><th>Target</th><th>Status</th><th>Review</th></tr></thead><tbody id="tbody"></tbody></table></div>
   </section>
@@ -147,6 +148,7 @@
     <div class="view-head"><div class="eyebrow">Start your journey · 7 short steps</div><h1>Start</h1><p>Answer a few questions about you, your timeline and where you want to go. The journal then rebuilds itself around you: phases, deadlines, exams, countdowns, your daily plan and your parts list.</p></div>
     <div class="wz glass" id="wz">
       <ol class="wz-steps" id="wz-steps" aria-label="Steps"></ol>
+      <!-- [html-validate-disable-next wcag/h32: read with FormData; the step buttons sit outside it] -->
       <form class="wz-body" id="wz-form" novalidate></form>
       <div class="wz-nav">
         <button type="button" class="btn-ghost" id="wz-back">← Back</button>
@@ -165,9 +167,9 @@
           <div class="ib-tools"><div class="dl-seg" id="ib-filter" role="tablist" aria-label="Filter"></div><button type="button" class="dl-btn" id="ib-refresh">↻ Refresh</button></div></div>
         <ul class="ib-list" id="ib-list"></ul>
       </div>
-      <aside class="ib-side">
+      <aside class="ib-side" aria-label="Inbox connections">
         <form class="glass ib-pins" id="ib-pinform"><h2>Pin something</h2><p class="cs-note">An email you need to answer, a post to read, a deadline from anywhere: paste the link and it stays here (and syncs with your Gist).</p>
-          <label>Title<input id="ib-pt" required maxlength="140" placeholder="e.g. Reply to Prof. Tanaka"></label>
+          <label>Title<input type="text" id="ib-pt" required maxlength="140" placeholder="e.g. Reply to Prof. Tanaka"></label>
           <label>Link<input id="ib-pu" type="text" inputmode="url" autocomplete="off" placeholder="https://…"></label>
           <div class="cs-line" style="border:0;padding:0;grid-template-columns:1fr 1fr"><label>Due<input id="ib-pd" type="date"></label><label>From<select id="ib-ps"><option>Email</option><option>LinkedIn</option><option>GitHub</option><option>Reddit</option><option>Discord</option><option>X</option><option>YouTube</option><option>Other</option></select></label></div>
           <div class="cs-act"><button class="btn-pill" type="submit">Pin it</button></div></form>
@@ -221,8 +223,8 @@
         <div id="cs-ilist" class="cs-ilist"></div></div>
       <div class="cs-card glass" id="cs-sync"><h2>Sync across devices</h2>
         <p class="cs-note">Uses a <b>private GitHub Gist</b> as your database. Create a fine-grained token with only <i>Gists: read and write</i>, paste it here once per device. The token never leaves this browser except to talk to api.github.com.</p>
-        <label>Token<input id="cs-tok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
-        <label>Gist ID<input id="cs-gid" placeholder="leave empty to create one"></label>
+        <label>Token<input id="cs-tok" type="password" autocomplete="new-password" placeholder="github_pat_…"></label>
+        <label>Gist ID<input type="text" id="cs-gid" placeholder="leave empty to create one"></label>
         <div class="cs-act"><button class="btn-ghost" type="button" id="cs-gforget">Forget on this device</button><button class="btn-pill" type="button" id="cs-gsave">Connect &amp; sync</button></div>
         <p class="cs-status" id="cs-gstat"></p></div>
       <div class="cs-card glass" id="cs-data"><h2>Backup</h2><p class="cs-note">Everything (progress, notes, parts, daily log, console edits) as one JSON file.</p>
@@ -248,9 +250,9 @@
     <div class="view-head"><div class="eyebrow">Source materials</div><h1>Learn</h1><p>The strongest material for each stage, free and paid. <b>★ Best pick</b> marks the one to choose where a free and a paid option cover the same ground. Courses whose only certificate is for completion are here for what they teach, never for the certificate.</p></div>
     <div class="toolbar">
       <select class="glass" id="l-track" aria-label="Filter by topic"></select>
-      <button class="chip glass" id="l-free" aria-pressed="false">Free</button>
-      <button class="chip glass" id="l-paid" aria-pressed="false">Paid</button>
-      <button class="chip glass" id="l-best" aria-pressed="false">★ Best picks</button>
+      <button type="button" class="chip glass" id="l-free" aria-pressed="false">Free</button>
+      <button type="button" class="chip glass" id="l-paid" aria-pressed="false">Paid</button>
+      <button type="button" class="chip glass" id="l-best" aria-pressed="false">★ Best picks</button>
     </div>
     <div id="learn"></div>
   </section>
@@ -297,7 +299,7 @@
 
 <div class="scrim" id="scrim" hidden></div>
 <aside class="peek" id="peek" hidden aria-label="Item details">
-  <header><span class="mono" id="pk-id" style="color:var(--faint)"></span><button class="x" id="pk-close" aria-label="Close">Close</button></header>
+  <header><span class="mono" id="pk-id" style="color:var(--faint)"></span><button type="button" class="x" id="pk-close" aria-label="Close">Close</button></header>
   <div class="body">
     <h2 id="pk-title"></h2>
     <dl class="props">

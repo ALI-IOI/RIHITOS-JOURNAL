@@ -13,3 +13,5 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - name: The page is valid HTML (html-validate, rules in .htmlvalidate.json)
+        run: npx -y html-validate@10 index.html

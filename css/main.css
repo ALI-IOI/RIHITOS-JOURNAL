@@ -516,7 +516,7 @@ a.tool{text-decoration:none;color:var(--fg)}
 .tr-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-bottom:22px}
 .stat-card{padding:22px 24px;min-width:0}
 .stat-card .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.stat-card h3{font:600 18px/1.2 var(--f-body);text-transform:none;letter-spacing:0;margin:0}
+.stat-card :is(h2,h3){font:600 18px/1.2 var(--f-body);text-transform:none;letter-spacing:0;margin:0}
 .stat-card .sub{font-size:13px;color:var(--muted);margin-top:4px}
 .legend-s{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);align-items:flex-end}
 .legend-s span{display:flex;align-items:center;gap:7px}
