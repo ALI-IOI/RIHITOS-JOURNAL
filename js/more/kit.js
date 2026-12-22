@@ -37,7 +37,8 @@ function field([k,label,type="text",o={}],v){
   if(type==="select") el=h("select",{name:k},o.list.map(x=>{const [val,t]=Array.isArray(x)?x:[x,x]; return h("option",{value:val,selected:String(v??"")===String(val)},t);}));
   else if(type==="area") el=h("textarea",Object.assign(at,{rows:o.rows||3}),v||"");
   else el=h("input",Object.assign(at,{type:type==="url"?"text":type,inputmode:type==="url"?"url":null,step:type==="number"?o.step||"any":null,min:o.min,value:v??""},type==="number"||type==="date"?{maxlength:null}:{}));
-  return h("label",{class:o.wide||type==="area"?"w4":o.half?"w2":null},label,el);
+  const hints=o.suggest?h("datalist",{id:"dl-"+k},o.suggest.map(x=>h("option",{value:x}))):null; if(hints) el.setAttribute("list","dl-"+k);
+  return h("label",{class:o.wide||type==="area"?"w4":o.half?"w2":null},label,el,hints);
 }
 function form(fields,v,{title,save="Save",cancel,done}){
   const err=h("span",{class:"wz-err",role:"alert"});
@@ -64,6 +65,7 @@ function list(o){
       edit?form(fields(),edit.v,{title:edit.id?"Change this entry":o.add,cancel:()=>{edit=null; draw("add");},done:out=>{const bad=o.before?.(out); if(bad) return bad; store(edit.id||uid(o.kind[0]),out); edit=null; o.changed?.(); draw("add");}}):btn(o.add,()=>{edit={v:Object.assign({date:day()},o.fresh?.())}; draw("form");},"btn-ghost",{"data-add":""}),
       warn,gone?h("p",{class:"m-undo",role:"status"},"Entry removed. ",btn("Undo",()=>{store(gone.id,gone); gone=null; o.changed?.(); draw("add");})):"",
       xs.length?h("ul",{class:"m-rows"},xs.map(x=>h("li",null,h("div",{class:"m-row"},o.row(x)),h("div",{class:"m-act"},x.pub&&owner()?h("span",{class:"tag free"},"Public"):null,btn("Edit",()=>{edit={id:x.id,v:x}; draw("form");},"pt-btn",{"aria-label":"Edit "+o.name(x)}),btn("Remove",()=>{store(x.id,null); gone=x; o.changed?.(); draw("add");},"pt-btn",{"aria-label":"Remove "+o.name(x)}))))):empty(o.none));
+    if(edit&&o.extra){const f=box.querySelector("form"); f.firstChild.after(o.extra(f));}   // a helper above the fields, such as "fill in from Crossref"
     if(focus==="form"){const f=box.querySelector("form"); f.scrollIntoView({block:"nearest"}); f.querySelector("input,select,textarea").focus();} else if(focus==="add") box.querySelector("[data-add]")?.focus();
   }
   draw(); box.redraw=()=>draw(); return box;
@@ -77,14 +79,15 @@ function tabs(label,ts,start=0){
   const el=h("div",null,bar,room); el.go=id=>go(ts.findIndex(t=>t.id===id)); el.leave=()=>made[at]?.onleave?.(); el.redraw=()=>made.forEach((p,i)=>{if(p&&i!==at){p.onleave?.(); p.remove(); made[i]=null;} else p?.redraw?.();}); go(start); return el;
 }
 /* GET JSON from a named public service, kept for a while so a page visit doesn't ask twice. Never sends anything about the owner. */
-const CK=PROFILE.key+"-cache";
+const CK=PROFILE.key+"-cache", hush={};   // hush: until when a service asked to be left alone
 async function getJson(url,{hours=6,fresh=false,pick=x=>x}={}){
   let c={}; try{c=JSON.parse(localStorage.getItem(CK)||"{}")||{};}catch(e){} const old=Object.hasOwn(c,url)?c[url]:null;
   if(old&&!fresh&&Date.now()-old.t<hours*36e5) return {data:old.d,at:old.t,kept:true};
-  try{
+  const site=new URL(url).host; try{
+    if(hush[site]>Date.now()){ const e=new Error(`${site} asked for a pause. Try again in ${Math.ceil((hush[site]-Date.now())/1000)} seconds.`); e.limit=true; throw e; }
     const r=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(15000)});
     if(!r.ok){ const wait=+r.headers.get("x-ratelimit-reset")*1000||(+r.headers.get("retry-after")>0?Date.now()+r.headers.get("retry-after")*1000:0), limit=r.status===429||(r.status===403&&r.headers.get("x-ratelimit-remaining")==="0"); const e=new Error(limit?`Too many requests for now.${wait>Date.now()?` Try again after ${new Date(wait).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}.`:" Try again in a few minutes."}`:r.status===404?"Not found (404).":`The service answered with error ${r.status}.`); e.limit=limit; e.status=r.status; throw e; }
-    const d=pick(await r.json()); c[url]={t:Date.now(),d}; const ks=Object.keys(c).sort((a,b)=>c[b].t-c[a].t); ks.slice(20).forEach(k=>delete c[k]); try{localStorage.setItem(CK,JSON.stringify(c));}catch(e){}
+    const j=await r.json(); if(+j.backoff>0) hush[site]=Date.now()+j.backoff*1000; const d=pick(j); c[url]={t:Date.now(),d}; const ks=Object.keys(c).sort((a,b)=>c[b].t-c[a].t); ks.slice(20).forEach(k=>delete c[k]); try{localStorage.setItem(CK,JSON.stringify(c));}catch(e){}
     return {data:d,at:Date.now(),kept:false};
   }catch(e){ const why=e.status||e.limit?e.message:e.name==="TimeoutError"?"No answer within 15 seconds.":"Couldn't reach the service. Are you offline?"; if(old) return {data:old.d,at:old.t,kept:true,why}; throw new Error(why); }
 }

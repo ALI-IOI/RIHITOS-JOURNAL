@@ -161,3 +161,5 @@ summary{cursor:pointer;padding:8px 0;font-weight:600}summary:hover{color:var(--a
 .f-card ul{list-style:none;margin:12px 0;padding:0}.f-card li{padding:5px 0}.f-card p{margin:10px 0 0}
 .f-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:10px 0 0}.f-dl dt{color:var(--muted)}.f-dl dd{margin:0;text-align:right}
 .more .note{margin:0 0 18px}
+.n-text{white-space:pre-line;color:var(--fg)!important;margin-top:4px}.n-fill{margin:0;align-items:center}.m-row>a{font-size:1.02rem}
+.m-rows+.m-line{margin-top:14px}
