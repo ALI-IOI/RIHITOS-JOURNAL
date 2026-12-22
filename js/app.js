@@ -62,7 +62,7 @@ function pillSelect(kind,id,val){const opts=(kind==="s"?STATUS:REVIEW).map((o,i)
 document.addEventListener("change",e=>{const el=e.target; if(el.matches("select.pill[data-id]")) write(el.dataset.id, el.dataset.kind==="s"?{status:+el.value}:{review:+el.value});});
 
 /* ---------- the extra pages: their code loads the first time one is opened (js/more/) ---------- */
-const MORE={builds:["data/builds/list.js","js/more/builds.js"],bench:["js/more/plot.js","js/more/bench.js"],field:["js/more/field.js"],record:["js/more/record.js"],concepts:["js/more/concepts.js"],map:["js/more/map.js"],notes:["js/more/notes.js"],contribute:["js/more/contribute.js"],public:["data/public.js","js/more/public.js"]};
+const MORE={builds:["data/builds/list.js","js/more/builds.js"],bench:["js/more/plot.js","js/more/bench.js"],field:["js/more/field.js"],record:["js/more/record.js"],concepts:["js/more/plot.js","js/more/concepts.js"],map:["js/more/map.js"],notes:["js/more/notes.js"],contribute:["js/more/contribute.js"],public:["data/public.js","js/more/public.js"]};
 const JMORE=window.JMORE={}, asked={};
 const need=src=>asked[src]||(asked[src]=window.J_INLINE?new Promise(ok=>document.readyState==="complete"?ok():addEventListener("load",ok)):new Promise((ok,no)=>{const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>{delete asked[src]; s.remove(); no(new Error("Couldn't load "+src));}; document.head.appendChild(s);}));
 const needAll=async list=>{for(const f of list) await need(f);};

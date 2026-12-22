@@ -80,3 +80,11 @@ test("the learning map only links things the journal has", () => {
   assert.ok(e.length > 25, String(e.length)); assert.ok(e.every(([a, b]) => ids.has(a) && ids.has(b)));
   assert.ok(e.some(([a, b]) => a === "K1" && b === "E8")); assert.ok(e.some(([a, b]) => a === "BK21" && b === "S1"));
 });
+
+test("concepts: the sums under the drawings show what the text says", () => {
+  const c = vm.createContext({ module: {} }); vm.runInContext(read("js/more/concepts.js"), c); const C = c.module.exports;
+  assert.ok(C.bounce(0).count > 5); assert.equal(C.bounce(5).count, 1); assert.equal(C.bounce(80).count, 0);
+  const blend = C.fuse(.98).err, gyro = C.fuse(1).err; assert.ok(blend.mix < blend.gyro / 3 && blend.mix < blend.acc / 2); assert.ok(Math.abs(gyro.mix - gyro.gyro) < 1);
+  const end = k => 60 - C.pid(...k).y.at(-1); assert.ok(Math.abs(end([10, 0, 6]) - 6) < .5, "a steady load leaves a gap of load / P"); assert.ok(Math.abs(end([20, 12, 8])) < .5);
+  assert.equal(own(C.i2c(0x68, true, true)).map(b => b[1]).join(""), "110100010");
+});
