@@ -5,6 +5,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import model from "../drone.glb?inline";   // a data: address
 import { Ascii } from "./ascii.js";
+import { createMoves } from "./moves.js";
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const GAP = 9;                                   // distance between gates
@@ -31,6 +32,9 @@ export async function create({ stage, phases, now, dark, view, font, touch, onFi
   const body = gltf.scene, box = new THREE.Box3().setFromObject(body), size = box.getSize(new THREE.Vector3());
   body.scale.setScalar(2.7 / Math.max(size.x, size.z)); box.getCenter(body.position).multiplyScalar(-body.scale.x);
   const drone = new THREE.Group(); drone.add(body); scene.add(drone);
+  // the drone alone is on layer 1, for its solid drawing; the lights have to be there with it
+  body.traverse((o) => { if (o.isMesh) o.layers.enable(1); }); key.layers.enable(1); back.layers.enable(1);
+  const moves = createMoves(view), form = { k: 0, x: 0, y: 0, r: 1 };
   const props = [0, 1, 2, 3].map((i) => body.getObjectByName("Prop" + i)).filter(Boolean), gimbal = body.getObjectByName("Gimbal");
 
   // ---- one gate per phase, laid out along +Z (the nose); passed gates are green, the current one orange
@@ -85,11 +89,14 @@ export async function create({ stage, phases, now, dark, view, font, touch, onFi
   const cam = { a: POSE.home[0], y: POSE.home[1], d: POSE.home[2] * 1.5, shift: 0 }; let page = view, bank = 0, t = 0, look2 = new THREE.Vector3(), seen = new THREE.Vector3();
   function step(dt) {
     t += dt; const home = page === "home", [a, y, d] = POSE[page] || POSE.home;
-    cam.a = damp(cam.a, a + Math.sin(t * .13) * .16, 1.7, dt); cam.y = damp(cam.y, y, 1.7, dt); cam.d = damp(cam.d, d * (tall ? 1.3 : 1), 1.7, dt);
+    const way = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);   // scrolling flies the eye round the drone
+    cam.a = damp(cam.a, a + Math.sin(t * .13) * .16 + way * 1.5, 1.7, dt); cam.y = damp(cam.y, y + Math.sin(way * Math.PI) * 1.2, 1.7, dt); cam.d = damp(cam.d, d * (tall ? 1.3 : 1), 1.7, dt);
     cam.shift = damp(cam.shift, tall ? (home ? 0 : .28) : home ? .21 : .27, 2.4, dt); bank = damp(bank, 0, 1.3, dt);
     const px = mouse ? mx / w - .5 : 0, py = mouse ? my / h - .5 : 0;
-    drone.position.set(Math.sin(t * .7) * .1, Math.sin(t * 1.15) * .09, 0);
-    drone.rotation.set(.1 + Math.sin(t * .9) * .025, Math.sin(t * .31) * .09, bank + Math.sin(t * .7 + 1) * .05);
+    // the page's flight, in the camera's own directions so left is left from wherever it stands
+    const m = moves.step(dt), s = Math.sin(cam.a), c = Math.cos(cam.a), reach = tall ? .6 : 1;
+    drone.position.set(Math.sin(t * .7) * .1 + (m.x * c + m.z * s) * reach, Math.sin(t * 1.15) * .09 + m.y * reach, (m.z * c - m.x * s) * reach);
+    drone.rotation.set(.1 + Math.sin(t * .9) * .025 + m.pitch, Math.sin(t * .31) * .09 + m.yaw + px * .5, bank + Math.sin(t * .7 + 1) * .05 + m.roll);
     props.forEach((p, i) => { p.rotation.y += dt * (i % 2 ? -34 : 34); }); if (gimbal) gimbal.rotation.x = Math.sin(t * .5) * .25 + py * .5;
     // the route: gates come towards the nose, the current gate is the next one in front
     const slide = (t * .9) % (GAP * gates.length);
@@ -107,6 +114,8 @@ export async function create({ stage, phases, now, dark, view, font, touch, onFi
     if (!lens.z) lens.set(aim.x, aim.y, 1);
     lens.x = damp(lens.x, aim.x, mouse ? 14 : 2.5, dt); lens.y = damp(lens.y, aim.y, mouse ? 14 : 2.5, dt); lens.z = damp(lens.z, R, 4, dt);
     ascii.show.uniforms.uLens.value.set(lens.x * ascii.dpr, lens.y * ascii.dpr, lens.z * ascii.dpr);
+    form.k = m.morph; form.x = (seen.x * .5 + .5) * w * ascii.dpr; form.y = (seen.y * .5 + .5) * h * ascii.dpr;
+    form.r = h * ascii.dpr * 1.7 / (camera.position.distanceTo(drone.position) * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   }
 
   // ---- loop: runs only while the screen is on show; phones draw every other frame
@@ -114,11 +123,12 @@ export async function create({ stage, phases, now, dark, view, font, touch, onFi
   const gap = touch ? 1000 / 32 : 0;
   function frame(n) {
     raf = requestAnimationFrame(frame); if (gap && n - last < gap) return;
-    const dt = Math.min(.08, (n - last) / 1000 || .016); last = n; step(dt); ascii.render(scene, camera);
+    if (document.documentElement.classList.contains("jr-paused")) { last = n; return; }   // "Pause motion": the last picture stays
+    const dt = Math.min(.08, (n - last) / 1000 || .016); last = n; step(dt); ascii.render(scene, camera, form);
   }
   function run() { const go = onShow && !document.hidden && !stopped && w > 1; if (go && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } else if (!go && raf) { cancelAnimationFrame(raf); raf = 0; } }
   new IntersectionObserver(([e]) => { onShow = e.isIntersecting; run(); }).observe(stage);
-  new ResizeObserver(() => { resize(); if (w > 1 && !stopped) { ascii.render(scene, camera); } run(); }).observe(stage);
+  new ResizeObserver(() => { resize(); if (w > 1 && !stopped) { ascii.render(scene, camera, form); } run(); }).observe(stage);
   document.addEventListener("visibilitychange", run);
   canvas.addEventListener("webglcontextlost", () => { stopped = true; run(); onLost?.(); });
 
@@ -126,8 +136,8 @@ export async function create({ stage, phases, now, dark, view, font, touch, onFi
   look(dark); resize(); step(.016); ascii.render(scene, camera); stage.append(canvas); onFirstFrame?.(); run();
 
   return {
-    setView(v) { if (v === page) return; bank = (POSE[v]?.[0] ?? 0) > cam.a ? -.5 : .5; page = v; },
-    setDark(d) { look(d); if (!raf) ascii.render(scene, camera); },
+    setView(v) { moves.view(v); if (v === page) return; bank = (POSE[v]?.[0] ?? 0) > cam.a ? -.5 : .5; page = v; },
+    setDark(d) { look(d); if (!raf) ascii.render(scene, camera, form); },
     setPhase(i) { now = i; paintGates(); },
     setRunning(on) { stopped = !on; run(); },
   };

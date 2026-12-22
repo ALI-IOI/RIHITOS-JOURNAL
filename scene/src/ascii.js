@@ -1,6 +1,8 @@
 // Turns a rendered picture into characters, on the GPU, in two passes:
 // 1. one texel per character cell: light in six zones of the cell is compared with the shape of every glyph;
 // 2. the winning glyph is drawn from an atlas. Inside the lens the picture itself shows instead.
+// A body (the meshes on layer 1) can also be drawn solid: render() takes how far it has formed, and the cells
+// it covers turn from characters into the model, from its middle outwards. In the lens they are the other way round.
 import * as THREE from "three";
 
 const GLYPHS = " .'`,:;-_~=+<>/\\|()[]{}^!?ilc7vxzoTLJYsuneXVA4K20OQ8#%&@$BMW";
@@ -12,6 +14,7 @@ export class Ascii {
   constructor(renderer, font) {
     this.renderer = renderer; this.font = font;
     this.full = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType });
+    this.solid = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType });
     this.cells = new THREE.WebGLRenderTarget(4, 4, { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, depthBuffer: false });
     this.shapes = Array.from({ length: N * 2 }, () => new THREE.Vector3());
     this.pick = new THREE.ShaderMaterial({
@@ -44,13 +47,13 @@ export class Ascii {
     this.show = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, transparent: true, premultipliedAlpha: true, blending: THREE.NoBlending,
       uniforms: {
-        tPic: { value: this.full.texture }, tCells: { value: this.cells.texture }, tAtlas: { value: null },
+        tPic: { value: this.full.texture }, tCells: { value: this.cells.texture }, tAtlas: { value: null }, tSolid: { value: this.solid.texture }, uMorph: { value: 0 }, uBody: { value: new THREE.Vector3() },
         uGrid: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2() }, uCell: { value: new THREE.Vector2() },
         uLens: { value: new THREE.Vector3() }, uInk: { value: new THREE.Color() }, uMark: { value: new THREE.Color() }, uLight: { value: 0 }, uPx: { value: 1 },
       },
       vertexShader: quad,
       fragmentShader: `
-        in vec2 vUv; out vec4 o; uniform sampler2D tPic, tCells, tAtlas; uniform vec2 uGrid, uSize, uCell; uniform vec3 uLens, uInk, uMark; uniform float uLight, uPx;
+        in vec2 vUv; out vec4 o; uniform sampler2D tPic, tCells, tAtlas, tSolid; uniform float uMorph; uniform vec3 uBody; uniform vec2 uGrid, uSize, uCell; uniform vec3 uLens, uInk, uMark; uniform float uLight, uPx;
         void main() {
           vec2 px = vUv * uSize, cellAt = px / uCell, cell = floor(cellAt), in1 = cellAt - cell;
           vec4 c = texelFetch(tCells, ivec2(cell), 0); float g = floor(c.a * 255. + .5);
@@ -62,7 +65,25 @@ export class Ascii {
           vec4 pic = texture(tPic, vUv); pic.rgb = pow(clamp(pic.rgb, 0., 1.), vec3(.4545)); pic.rgb *= pic.a;
           vec2 d = abs(px - uLens.xy); float r = uLens.z, box = max(d.x, d.y), t = 1.25 * uPx;
           float inside = step(box, r);
-          vec4 col4 = mix(text, pic, inside);
+          vec4 shape = text, under = pic;
+          if (uMorph > 0.) {
+            // is the body in this cell, and has the change reached it
+            float has = 0.; for (int i = 0; i < 5; i++) { vec2 at = i == 4 ? vec2(.5) : vec2(i % 2 == 0 ? .2 : .8, i < 2 ? .2 : .8); has = max(has, texture(tSolid, (cell + at) * uCell / uSize).a); }
+            float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+            float order = clamp(distance((cell + .5) * uCell, uBody.xy) / max(uBody.z, 1.) * .72 + h * .28, 0., 1.);
+            if (has > .02) {
+              float formed = step(order, uMorph * 1.06 - .03);
+              vec4 body = texture(tSolid, vUv); body.rgb = pow(clamp(body.rgb, 0., 1.), vec3(.4545)); body.rgb *= body.a;
+              shape = mix(text, body, formed); under = mix(body, text, formed);
+              // the characters on the edge of the change reshuffle
+              if (uMorph < 1. && abs(order - uMorph) < .09) {
+                float g2 = floor(fract(h * 91.7 + floor(uMorph * 14.) * .137) * ${N}.);
+                float i2 = texture(tAtlas, vec2((g2 + in1.x) / ${N}., in1.y)).r;
+                shape = vec4(uMark * i2, i2);
+              }
+            }
+          }
+          vec4 col4 = mix(shape, under, inside);
           float edge = step(abs(box - r), t) * step(r * .62, min(d.x, d.y));                  // four corner brackets
           float tick = step(min(d.x, d.y), t) * step(r - 7. * uPx, box) * step(box, r + 7. * uPx); // and four ticks
           float m = max(edge, tick) * step(1., r);
@@ -78,7 +99,7 @@ export class Ascii {
   resize(w, h, dpr, size) {
     const W = Math.round(w * dpr), H = Math.round(h * dpr), ch = Math.round(size * dpr), cw = Math.round(size * .6 * dpr);
     const cols = Math.ceil(W / cw), rows = Math.ceil(H / ch);
-    this.full.setSize(W, H); this.cells.setSize(cols, rows);
+    this.full.setSize(W, H); this.solid.setSize(W, H); this.cells.setSize(cols, rows);
     const grid = new THREE.Vector2(W / cw, H / ch);
     this.show.uniforms.uGrid.value.copy(grid); this.show.uniforms.uSize.value.set(W, H); this.show.uniforms.uCell.value.set(cw, ch); this.show.uniforms.uPx.value = dpr;
     this.pick.uniforms.uGrid.value.copy(grid);
@@ -106,8 +127,14 @@ export class Ascii {
     this.show.uniforms.tAtlas.value = t;
   }
 
-  render(scene, camera) {
-    const r = this.renderer;
+  // form: { k: how far formed, 0..1; x, y, r: the body on screen, in device pixels, y up }
+  render(scene, camera, form) {
+    const r = this.renderer, u = this.show.uniforms, k = form?.k ?? 0;
+    u.uMorph.value = k;
+    if (k > 0) {
+      u.uBody.value.set(form.x, form.y, form.r);
+      camera.layers.set(1); r.setRenderTarget(this.solid); r.clear(); r.render(scene, camera); camera.layers.set(0);
+    }
     r.setRenderTarget(this.full); r.clear(); r.render(scene, camera);
     this.mesh.material = this.pick; r.setRenderTarget(this.cells); r.render(this.stage, this.cam);
     this.mesh.material = this.show; r.setRenderTarget(null); r.render(this.stage, this.cam);
