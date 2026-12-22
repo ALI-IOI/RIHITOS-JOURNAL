@@ -152,3 +152,12 @@ summary{cursor:pointer;padding:8px 0;font-weight:600}summary:hover{color:var(--a
 .g-n.on{border-color:var(--accent);background:var(--accent-soft)}.g-n.pre{border-color:var(--blue)}.g-n.post{border-color:var(--good);border-style:dashed}.g-n.dim{border-color:transparent;background:none}
 @media (max-width:480px){.g-map{grid-template-columns:minmax(0,1fr)}}
 .g-info{scroll-margin-top:110px}.g-info h2:focus{outline:none}
+
+/* ---------- before you fly ---------- */
+.f-now{padding:18px 22px;border-left:6px solid var(--line-strong);margin-bottom:16px}.f-now p{margin:6px 0 0}.f-now.ok{border-left-color:var(--good)}.f-now.no{border-left-color:var(--crit)}
+.f-ok{color:var(--good)}.f-no{color:var(--crit)}.f-warn{color:var(--warn)}
+.f-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(20rem,100%),1fr));gap:16px;margin:18px 0}
+.f-card{padding:16px 18px}.f-card h3{margin:0 0 4px;font-size:1.15rem}.f-card>small{color:var(--muted)}.f-card>small.f-ok{color:var(--good)}.f-card.no{border-color:var(--crit)}
+.f-card ul{list-style:none;margin:12px 0;padding:0}.f-card li{padding:5px 0}.f-card p{margin:10px 0 0}
+.f-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:10px 0 0}.f-dl dt{color:var(--muted)}.f-dl dd{margin:0;text-align:right}
+.more .note{margin:0 0 18px}
