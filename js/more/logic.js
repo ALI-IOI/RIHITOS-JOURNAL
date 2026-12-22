@@ -124,7 +124,7 @@ function graph({items,skills,books,buy,phases}){
   const main=phases.map(p=>p.k), build=i=>/^[AEPRDX]\d+$/.test(i.id)&&main.includes(i.phase);
   skills.forEach(s=>inText(s.when).forEach(id=>add(s.id,id,"learned for")));
   books.forEach(b=>{ inText(b.when).forEach(id=>add(b.id,id,"read for")); const m=/PH (\d[a-z]?)/.exec(b.when), p=m&&phases.find(x=>x.code==="PH "+m[1]); if(p){const first=items.find(i=>i.phase===p.k&&build(i)); if(first) add(b.id,first.id,"read during "+p.name);} });
-  items.forEach(i=>inText(i.desc).forEach(id=>add(id,i.id,"comes before")));
+  items.filter(i=>!skills.some(k=>k.id===i.id)).forEach(i=>inText(i.desc).forEach(id=>add(id,i.id,"comes before")));   // a skill is learned for a build, never after it
   // builds that share a part bought for them: the earlier one comes first
   const at=Object.fromEntries(items.map((i,k)=>[i.id,k])); buy.forEach(r=>{const l=inText(r[2]).filter(x=>build(items[at[x]])).sort((a,b)=>at[a]-at[b]); l.slice(1).forEach((x,k)=>add(l[k],x,"shares "+r[0]));});
   return edges;
