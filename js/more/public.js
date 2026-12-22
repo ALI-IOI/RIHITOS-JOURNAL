@@ -28,7 +28,15 @@ function draw(){
       h("div",{class:"cs-act"},btn(preview?"Show the published page":"Preview it as a visitor",()=>{preview=!preview; draw();},"btn-ghost",{"aria-pressed":String(preview)}),btn("Download public.js",()=>download("public.js",`/* What visitors see on the Public page, chosen by the owner there. Strict JSON between the brackets: tools/build.py reads it too, for feed.xml */\nconst PUBLISHED={};\nconst JOURNAL_PUBLIC=o=>{ Object.assign(PUBLISHED,o); };\n`+JL.scriptFile("JOURNAL_PUBLIC",mine(),"made "+JK.day()),"text/javascript"),"btn-pill"))):null,
     preview&&own?h("p",{class:"note glass",role:"status"},h("b",null,"Preview. "),"This is what a visitor would see if you published now."):null,
     body||h("div",{class:"glass b-next"},h("div",null,h("span",{class:"b-k"},preview&&own?"Nothing ticked":"Nothing published yet"),h("p",null,preview&&own?"Tick a line above and it appears here.":"The owner hasn’t put progress or logs here so far. The builds and the plan are open to read, and the tracker you see is an empty one of your own: nothing you tick leaves your browser unless you connect sync yourself.")),h("div",{class:"m-act"},btn("See the builds",()=>J.show("builds"),"btn-pill"))),
-    JK.ownerSwitch(()=>{preview=false; draw();})); }
+    share(),JK.ownerSwitch(()=>{preview=false; draw();})); }
+/* the way onto a phone: the journal's address as a code that builds itself out of the drone (js/more/qr-live.js) */
+const HOME=document.querySelector('link[rel="canonical"]')?.href||"";
+let code=null;
+function share(){
+  if(!/^https:/.test(HOME)) return null; const c=h("canvas",{class:"p-qr",role:"img","aria-label":"QR code that opens "+HOME}), hold=btn("Hold it still",()=>{const on=hold.getAttribute("aria-pressed")!=="true"; hold.setAttribute("aria-pressed",String(on)); code?.hold(on);},"btn-ghost",{"aria-pressed":"false"});
+  J.need("js/more/qr-live.js").then(()=>{ if(!c.isConnected) return; code?.stop(); code=QRLive.play(c,JL.qr(HOME),"drone"); }).catch(()=>{c.hidden=hold.hidden=true;});
+  return h("section",{class:"p-share"},c,h("div",null,head("Pass it on"),note("Point a phone’s camera at the code while it lies flat: six seconds out of every ten. It opens ",link(HOME.replace(/^https:\/\//,""),HOME),"."),h("div",{class:"m-act"},hold)));
+}
 const jump=()=>{const m=/^#week-(\d{4}-W\d{2})$/.exec(location.hash), el=m&&document.getElementById("w-"+m[1]); if(el){el.tabIndex=-1; el.scrollIntoView({block:"center"}); el.focus({preventScroll:true});}};
-JMORE.public={open(el){host=el; draw(); requestAnimationFrame(jump);},refresh:()=>draw(),linked:()=>jump(),leave(){if(/^#week-/.test(location.hash)) history.replaceState(null,"",location.pathname+location.search);}};
+JMORE.public={open(el){host=el; draw(); requestAnimationFrame(jump);},refresh:()=>draw(),linked:()=>jump(),leave(){code?.stop(); code=null; if(/^#week-/.test(location.hash)) history.replaceState(null,"",location.pathname+location.search);}};
 })();

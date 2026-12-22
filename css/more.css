@@ -191,3 +191,8 @@ i.plan{border-radius:50%}i.real{background:var(--fg)!important}i.now{border-styl
 .b-owner.f-first{margin-top:0;margin-bottom:28px}.f-pick{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr));gap:4px 24px}.f-pick li{padding:5px 0}.f-pick small{display:block;color:var(--muted)}
 .m-rows>li:focus{outline:2px solid var(--accent);outline-offset:2px}
 .r-bars th,.r-bars td{border-bottom:1px solid var(--line)}
+
+/* ---------- the journal's own code (Public page) ---------- */
+.p-share{display:grid;grid-template-columns:minmax(0,20rem) minmax(0,1fr);gap:20px 32px;align-items:center;margin-top:36px}
+.p-qr{display:block;width:100%;aspect-ratio:1;background:#F7F9FA}
+@media (max-width:700px){.p-share{grid-template-columns:minmax(0,1fr)}.p-qr{max-width:20rem}}

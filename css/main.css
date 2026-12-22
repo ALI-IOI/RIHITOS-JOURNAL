@@ -498,5 +498,13 @@ pre.ask-tpl{white-space:pre-wrap}
 }
 @media (max-width:480px){.tele{grid-template-columns:1fr}.tele>div{border-left:0;border-top:1px solid var(--line)}.tele>div:first-child{border-top:0}.pt-form .w2,.pt-fbtns{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+/* fingers (tablets keep the wide layout, so size alone can't tell): room to press. A mouse keeps the compact sizes */
+@media (pointer:coarse){
+  .brand{min-height:44px}.sub button{min-width:44px;justify-content:center}
+  .pill{min-height:40px!important}.pt-for,.bd-card .pt-for,.wk-list button.pt-for,button.dk-link,button.ck-link{min-height:40px}.pt-for{min-width:40px}
+  .lk,.k-links a,.sk a{padding-block:9px}a.tag{padding-block:11px;display:inline-block}summary{padding-block:10px}body :is(#ib-filter,.dl-seg) button{min-height:40px}body #foot-nav button{min-width:44px}body a.ib-q{min-width:40px;min-height:40px;justify-content:center}body .cs-more summary{padding-block:10px}#harddates a{padding-block:9px}
+  input[type=checkbox],input[type=radio]{width:22px!important;height:22px;min-height:0;flex:none}
+  @media (min-width:700px){.dl-grid .dl-c{height:32px}}
+}
 @media print{.stage,.top,.jj-foot,.toolbar{display:none}}
 .m-check{display:flex;gap:10px;align-items:flex-start}.m-check input{width:20px;height:20px;flex:none;margin:1px 0 0}
