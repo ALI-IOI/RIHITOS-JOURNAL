@@ -30,21 +30,15 @@ const PAGES = {
 
 export function createMoves(view = "home") {
   const off = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 };
-  let page = view, t = 0, cycle = 1.5, typing = 0, hop = 0, speed = 0, flip = 1, solid = 0, shown = 0, quiet = 0, lastY = scrollY;
-  const celebrate = () => { flip = 0; solid = 3; };
+  let page = view, t = 0, cycle = 1.5, typing = 0, hop = 0, speed = 0, flip = 1, solid = 0, shown = 0, quiet = 0, lastY = scrollY, drawn = 0, praised = -1e4;
+  const celebrate = () => { flip = 0; solid = 3; praised = performance.now(); };
   const awake = () => { quiet = 0; };
 
   addEventListener("input", (e) => { awake(); if (e.target.matches?.("input, textarea, [contenteditable]")) typing = 1; }, true);
-  // something got done: a status set to Done, a box ticked, a time block switched on
-  addEventListener("change", (e) => {
-    awake(); const el = e.target;
-    if (el.matches?.('select[data-kind="s"]') ? el.value === "2" : el.type === "checkbox" && el.checked) celebrate();
-  }, true);
-  addEventListener("click", (e) => {
-    awake(); const el = e.target.closest?.("button, a, [role=button]"); if (!el) return;
-    hop = 1;
-    if (el.getAttribute("aria-pressed") === "false") setTimeout(() => { if (el.getAttribute("aria-pressed") === "true") celebrate(); });
-  }, true);
+  // something got done: the app says so itself (a status set to Done, time blocks filled in, a note ticked off, a part bought)
+  addEventListener("journal:done", () => { awake(); celebrate(); });
+  addEventListener("change", awake, true);
+  addEventListener("click", (e) => { awake(); if (e.target.closest?.("button, a, [role=button]")) hop = 1; }, true);
   addEventListener("scroll", () => { awake(); const d = scrollY - lastY; lastY = scrollY; speed = max(-1, min(1, speed + d / 220)); }, { passive: true });
   addEventListener("pointermove", awake, { passive: true });
   addEventListener("keydown", awake, true);
@@ -52,6 +46,10 @@ export function createMoves(view = "home") {
   return {
     view(v) { if (v === page) return; page = v; t = 0; cycle = 3; awake(); },
     step(dt) {
+      // while the screen was out of sight nothing was drawn: what happened then is over, not saved up for the way back
+      const now = performance.now();
+      if (now - drawn > 1000) { typing = hop = speed = 0; if (now - praised > 1000) { flip = 1; solid = 0; } }
+      drawn = now;
       t += dt; cycle += dt; quiet += dt;
       const want = (quiet > 45 ? idle : PAGES[page] || patrol)(t);
       for (const k of ["x", "y", "z", "pitch", "roll"]) off[k] = damp(off[k], want[k] || 0, 2.2, dt);

@@ -38,7 +38,10 @@ const LKEY=PROFILE.key+"-progress";
 try{const s=localStorage.getItem(LKEY); if(s) prog=JSON.parse(s)||{};}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify(prog));}catch(e){}};
 const pending={};
+// tells the drone (scene/src/moves.js) that something was finished
+const sayDone=()=>dispatchEvent(new Event("journal:done"));
 function write(id,patch){
+  if(patch.status===2&&prog[id]?.status!==2) sayDone();
   prog[id]=Object.assign({status:0,review:0,notes:""},prog[id],patch,{u:Date.now()}); renderAll(); markDirty();
   if(mode==="db"&&store){
     const body={status:prog[id].status,review:prog[id].review,notes:prog[id].notes||"",updated:new Date().toISOString()};
@@ -235,7 +238,7 @@ const bkWall=(()=>{
     size(){ const c=document.getElementById("bk-wall"), page=document.documentElement; if(!c) return; page.style.setProperty("--vw",page.clientWidth+"px"); /* 100vw would count the scrollbar */ if(!c.clientWidth) return; const d=Math.min(2,devicePixelRatio||1); cw=Math.max(4,Math.round(c.clientWidth*d/W)); ch=Math.round(c.clientHeight*d/H); c.width=cw*W; c.height=ch*H; ink(); paint(true); },
     fit(){ const w=document.getElementById("bk-wall")?.clientWidth; if(w&&Math.max(4,Math.round(w*Math.min(2,devicePixelRatio||1)/W))!==cw) this.size(); }, // the window changed while another page was open
     tint(col){ if(col===color) return; color=col; if(wall()){ ink(); paint(true); } },
-    show(i,col,still){ const g=grid(i); if(still||REDUCE){ cancelAnimationFrame(raf); raf=0; now=to=g; color=col; if(wall()){ ink(); paint(true); } return; } this.tint(col); from=now; to=g; t0=performance.now(); last=-1; if(!raf) raf=requestAnimationFrame(tick); }
+    show(i,col,still){ const g=grid(i); if(still||REDUCE||document.documentElement.classList.contains("jr-paused")){ cancelAnimationFrame(raf); raf=0; now=to=g; color=col; if(wall()){ ink(); paint(true); } return; } this.tint(col); from=now; to=g; t0=performance.now(); last=-1; if(!raf) raf=requestAnimationFrame(tick); }
   };
 })();
 addEventListener("resize",()=>bkWall.size()); document.fonts?.load('500 12px "JetBrains Mono"').then(()=>bkWall.size());
@@ -354,7 +357,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-pt]"); if(
   if(k==="del-buy"){const x=parts.buy.find(p=>p.id===id); if(x) changeParts(()=>{parts.buy=parts.buy.filter(p=>p.id!==id); if(ptEdit&&ptEdit.id===id) ptEdit=null;},`Removed “${x.name}” from the buy list.`); return;}
   if(k==="del-inv"){const x=parts.inv.find(p=>p.id===id); if(x) changeParts(()=>{parts.inv=parts.inv.filter(p=>p.id!==id); if(ptEdit&&ptEdit.id===id) ptEdit=null;},`Removed “${x.name}” from inventory.`); return;}
   if(k==="inc"||k==="dec"){changeParts(()=>{const x=parts.inv.find(p=>p.id===id); if(x) x.qty=Math.max(0,(+x.qty||0)+(k==="inc"?1:-1));}); return;}
-  if(k==="bought"){const x=parts.buy.find(p=>p.id===id); if(!x) return; changeParts(()=>{parts.buy=parts.buy.filter(p=>p.id!==id); const d=new Date(); parts.inv.push({id:uidP("i"),name:x.name,qty:x.qty||1,cat:PCATS.includes(x.cat)?x.cat:"Other",note:"Bought "+fmtMon(d.toISOString().slice(0,7))+(x.for?" for "+x.for:"")}); if(ptEdit&&ptEdit.id===id) ptEdit=null;},`Moved “${x.name}” to inventory.`); return;}
+  if(k==="bought"){const x=parts.buy.find(p=>p.id===id); if(!x) return; sayDone(); changeParts(()=>{parts.buy=parts.buy.filter(p=>p.id!==id); const d=new Date(); parts.inv.push({id:uidP("i"),name:x.name,qty:x.qty||1,cat:PCATS.includes(x.cat)?x.cat:"Other",note:"Bought "+fmtMon(d.toISOString().slice(0,7))+(x.for?" for "+x.for:"")}); if(ptEdit&&ptEdit.id===id) ptEdit=null;},`Moved “${x.name}” to inventory.`); return;}
 });
 const curPhase=()=>MAIN.find(p=>d(p.start)<=today&&today<=d(p.end))||MAIN.find(p=>d(p.start)>today)||MAIN[MAIN.length-1];
 const monthsTo=s=>{const e=d(s); return Math.max(0,(e.getFullYear()-today.getFullYear())*12+e.getMonth()-today.getMonth());};
@@ -627,9 +630,9 @@ function paintCell(btn,on){
     const cur=((daily[b.dataset.d]||{}).s||{})[b.dataset.r]; dlPaint=!(cur!=null&&+cur===dlBrush); paintCell(b,dlPaint);
     try{grid.setPointerCapture(ev.pointerId);}catch(e){}});
   grid.addEventListener("pointermove",ev=>{if(dlPaint==null) return; const el=document.elementFromPoint(ev.clientX,ev.clientY), b=el&&el.closest&&el.closest(".dl-c"); if(!b||b.disabled) return; const cur=((daily[b.dataset.d]||{}).s||{})[b.dataset.r]; if(dlPaint?!(cur!=null&&+cur===dlBrush):cur!=null) paintCell(b,dlPaint);});
-  const end=()=>{if(dlPaint==null) return; dlPaint=null; saveDaily(); renderDailyScore([...Array(7)].map((_,i)=>addDays(dlWeek,i))); renderDailyChart(); renderDailyYear(); renderHome();};
+  const end=()=>{if(dlPaint==null) return; if(dlPaint) sayDone(); dlPaint=null; saveDaily(); renderDailyScore([...Array(7)].map((_,i)=>addDays(dlWeek,i))); renderDailyChart(); renderDailyYear(); renderHome();};
   grid.addEventListener("pointerup",end); grid.addEventListener("pointercancel",end);
-  grid.addEventListener("keydown",ev=>{const b=ev.target.closest(".dl-c"); if(!b||b.disabled) return; if(ev.key===" "||ev.key==="Enter"){ev.preventDefault(); const cur=((daily[b.dataset.d]||{}).s||{})[b.dataset.r]; paintCell(b,!(cur!=null&&+cur===dlBrush)); saveDaily(); renderDailyScore([...Array(7)].map((_,i)=>addDays(dlWeek,i))); renderDailyChart(); renderDailyYear();}});
+  grid.addEventListener("keydown",ev=>{const b=ev.target.closest(".dl-c"); if(!b||b.disabled) return; if(ev.key===" "||ev.key==="Enter"){ev.preventDefault(); const cur=((daily[b.dataset.d]||{}).s||{})[b.dataset.r]; const lit=!(cur!=null&&+cur===dlBrush); paintCell(b,lit); if(lit) sayDone(); saveDaily(); renderDailyScore([...Array(7)].map((_,i)=>addDays(dlWeek,i))); renderDailyChart(); renderDailyYear();}});
   document.getElementById("dl-brushes").addEventListener("click",ev=>{const b=ev.target.closest(".dl-brush"); if(!b) return; dlBrush=+b.dataset.b; document.querySelectorAll(".dl-brush").forEach(x=>x.setAttribute("aria-checked",x===b));});
   document.getElementById("dl-prev").addEventListener("click",()=>{dlWeek=addDays(dlWeek,-7); renderDaily();});
   document.getElementById("dl-next").addEventListener("click",()=>{dlWeek=addDays(dlWeek,7); renderDaily();});
@@ -1089,7 +1092,7 @@ function rdConnect(){
     if(b.dataset.ibrm){const k=b.dataset.ibrm; const keep=(IB[k]||{}).client; IB[k]=keep?{client:keep}:{}; ibSave(); ibItems=ibItems.filter(i=>i.src!==k); ibCacheSave(); ibStatus[k]="Disconnected. The token was removed from this browser."; renderInbox(); return;}
     if(b.dataset.ibshow){IB[b.dataset.ibshow].on=b.checked; ibSave(); renderInbox(); return;}
     if(b.dataset.f){ibFilter=b.dataset.f; renderInbox(); return;}
-    if(b.dataset.pdone){const p=pins[b.dataset.pdone]; p.done=!p.done; p.u=Date.now(); savePins(); renderInbox(); return;}
+    if(b.dataset.pdone){const p=pins[b.dataset.pdone]; p.done=!p.done; if(p.done) sayDone(); p.u=Date.now(); savePins(); renderInbox(); return;}
     if(b.dataset.pdel){const p=pins[b.dataset.pdel]; p.del=true; p.u=Date.now(); savePins(); renderInbox(); return;}
     if(b.id==="ib-refresh"){ibRefresh(); return;}
     if(b.id==="ib-qedit"){ibQEdit=!ibQEdit; b.textContent=ibQEdit?"Done":"Edit"; renderInbox(); return;}

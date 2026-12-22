@@ -153,7 +153,7 @@ main{padding-bottom:72px}
 .sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 20px;margin:52px 0 16px}
 .sec-h small{font-size:.95rem;color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){
-  .view.enter{animation:in .28s var(--ease) both}
+  .view.enter{animation:in .28s var(--ease) both} .jr-paused .view.enter{animation:none}
   @keyframes in{from{opacity:0;transform:translateY(8px)}}
   .peek:not([hidden]){animation:slide .32s var(--ease) both}.peek.closing{animation:slide .24s ease-in reverse both}
   @keyframes slide{from{transform:translateX(100%)}}

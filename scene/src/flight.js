@@ -71,11 +71,13 @@ export async function create({ stage, phases, now, dark, view, font, touch, onFi
 
   // ---- size
   let w = 1, h = 1, tall = false;
+  // while motion is paused: seconds to settle before the next single picture (0 = just draw it again, -1 = nothing to draw)
+  let redraw = 4;
   function resize() {
     w = stage.clientWidth; h = stage.clientHeight; if (!w || !h) return;
     const dpr = Math.min(devicePixelRatio || 1, touch ? 1.75 : 1.5);
     renderer.setPixelRatio(1); renderer.setSize(Math.round(w * dpr), Math.round(h * dpr), false);
-    tall = w < 760; ascii.resize(w, h, dpr, w < 760 ? 10 : 13); ascii.dpr = dpr;
+    const was = tall; tall = w < 760; redraw = Math.max(redraw, tall !== was ? 4 : 0); ascii.resize(w, h, dpr, w < 760 ? 10 : 13); ascii.dpr = dpr;
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
 
@@ -123,7 +125,10 @@ export async function create({ stage, phases, now, dark, view, font, touch, onFi
   const gap = touch ? 1000 / 32 : 0;
   function frame(n) {
     raf = requestAnimationFrame(frame); if (gap && n - last < gap) return;
-    if (document.documentElement.classList.contains("jr-paused")) { last = n; return; }   // "Pause motion": the last picture stays
+    if (document.documentElement.classList.contains("jr-paused")) {   // "Pause motion": one settled picture, drawn again only when the page, size or colours change
+      last = n; if (redraw >= 0) { step(redraw); redraw = -1; ascii.render(scene, camera, form); } return;
+    }
+    redraw = -1;
     const dt = Math.min(.08, (n - last) / 1000 || .016); last = n; step(dt); ascii.render(scene, camera, form);
   }
   function run() { const go = onShow && !document.hidden && !stopped && w > 1; if (go && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } else if (!go && raf) { cancelAnimationFrame(raf); raf = 0; } }
@@ -136,9 +141,9 @@ export async function create({ stage, phases, now, dark, view, font, touch, onFi
   look(dark); resize(); step(.016); ascii.render(scene, camera); stage.append(canvas); onFirstFrame?.(); run();
 
   return {
-    setView(v) { moves.view(v); if (v === page) return; bank = (POSE[v]?.[0] ?? 0) > cam.a ? -.5 : .5; page = v; },
-    setDark(d) { look(d); if (!raf) ascii.render(scene, camera, form); },
-    setPhase(i) { now = i; paintGates(); },
+    setView(v) { moves.view(v); if (v === page) return; redraw = 4; bank = (POSE[v]?.[0] ?? 0) > cam.a ? -.5 : .5; page = v; },
+    setDark(d) { look(d); redraw = Math.max(redraw, 0); if (!raf) ascii.render(scene, camera, form); },
+    setPhase(i) { now = i; paintGates(); redraw = Math.max(redraw, 0); },
     setRunning(on) { stopped = !on; run(); },
   };
 }
