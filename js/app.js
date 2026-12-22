@@ -866,25 +866,26 @@ function mergeBundle(o,force){
 /* ---------- private Gist sync ---------- */
 const gcfg=()=>{try{return JSON.parse(localStorage.getItem(GKEY)||"{}")||{};}catch(e){return {};}};
 const GAPI="https://api.github.com/gists";
-let gTimer=null, gBusy=false, gDirty=false, gLast=null;
+let gTimer=null, gBusy=false, gDirty=false, gLast=null, gRead=false; // gRead: the gist has been read since the page started, so writing it is safe
 function gstat(t,bad){const el=document.getElementById("cs-gstat"); const g=gcfg(); if(!el) return; el.classList.toggle("bad",!!bad); el.textContent=t||(g.token&&g.id?`Connected to gist ${g.id.slice(0,8)}…${gLast?" · last sync "+gLast.toLocaleTimeString():""}`:"Not connected. Progress stays in this browser.");}
 async function gfetch(url,opt={}){const g=gcfg(); const r=await fetch(url,Object.assign({cache:"no-store"},opt,{headers:Object.assign({"Accept":"application/vnd.github+json","Authorization":"Bearer "+g.token,"X-GitHub-Api-Version":"2022-11-28"},opt.headers||{})})); if(!r.ok){const e=new Error(r.status===401?"Token rejected (401)":r.status===404?"Gist not found (404)":"GitHub error "+r.status); e.status=r.status; throw e;} return r.json();}
-function markDirty(){ if(syncing) return; gDirty=true; const g=gcfg(); if(!g.token||!g.id) return; clearTimeout(gTimer); gTimer=setTimeout(pushGist,2500); }
+function markDirty(){ if(syncing) return; gDirty=true; const g=gcfg(); if(!g.token||!g.id) return; clearTimeout(gTimer); gTimer=setTimeout(()=>gRead?pushGist():pullGist(),2500); } // not read yet: read first, which then sends this change too
 let syncing=false;
-async function pushGist(){const g=gcfg(); if(!g.token||!g.id||gBusy) return; gBusy=true;
+async function pushGist(){const g=gcfg(); if(!g.token||!g.id||gBusy||!gRead) return; gBusy=true;
   try{await gfetch(GAPI+"/"+g.id,{method:"PATCH",body:JSON.stringify({files:{"journal.json":{content:JSON.stringify(bundle())}}})}); gDirty=false; gLast=new Date(); gstat(); if(mode!=="db") setSync(true,"Gist synced");}
   catch(e){gstat("Push failed: "+e.message,1); if(mode!=="db") setSync(false,"Sync failed");} finally{gBusy=false;}}
 async function pullGist(){const g=gcfg(); if(!g.token||!g.id||gBusy) return; gBusy=true; syncing=true;
   try{const j=await gfetch(GAPI+"/"+g.id); const f=j.files&&j.files["journal.json"]; let o=null;
     if(f){let txt=f.content; if(f.truncated&&f.raw_url) txt=await (await fetch(f.raw_url,{cache:"no-store"})).text(); o=JSON.parse(txt||"{}");}
-    syncing=false;
+    if(o&&o.v!==1&&Object.keys(o).length){gRead=false; throw new Error("this gist holds a format this version can't read, so it was left alone");}
+    syncing=false; gRead=true;
     if(o&&o.v===1){const r=mergeBundle(o,false); if(r.customChanged){gBusy=false; location.reload(); return;}}
     gLast=new Date(); gstat(); if(mode!=="db") setSync(true,"Gist synced");
     gBusy=false; if(!o||gDirty||JSON.stringify(o.progress)!==JSON.stringify(prog)||JSON.stringify(o.daily)!==JSON.stringify(daily)||JSON.stringify(o.parts)!==JSON.stringify(parts)||JSON.stringify(o.pins||{})!==JSON.stringify(pins)) await pushGist();
   }catch(e){gstat("Pull failed: "+e.message,1); if(mode!=="db") setSync(false,"Sync failed");} finally{gBusy=false; syncing=false;}}
 document.getElementById("cs-gsave")?.addEventListener("click",async()=>{const token=val("cs-tok"), id=val("cs-gid"); if(!token){gstat("Paste a token first.",1); return;}
-  try{localStorage.setItem(GKEY,JSON.stringify({token,id}));}catch(e){}
-  try{ if(!id){gstat("Creating a private gist…"); const j=await gfetch(GAPI,{method:"POST",body:JSON.stringify({description:PROFILE.title+" · journal sync",public:false,files:{"journal.json":{content:JSON.stringify(bundle())}}})}); localStorage.setItem(GKEY,JSON.stringify({token,id:j.id})); document.getElementById("cs-gid").value=j.id; gLast=new Date(); gstat(`Created gist ${j.id}. Paste this ID on your other devices.`); setSync(true,"Gist synced");}
+  try{localStorage.setItem(GKEY,JSON.stringify({token,id}));}catch(e){} gRead=false;
+  try{ if(!id){gstat("Creating a private gist…"); const j=await gfetch(GAPI,{method:"POST",body:JSON.stringify({description:PROFILE.title+" · journal sync",public:false,files:{"journal.json":{content:JSON.stringify(bundle())}}})}); localStorage.setItem(GKEY,JSON.stringify({token,id:j.id})); gRead=true; document.getElementById("cs-gid").value=j.id; gLast=new Date(); gstat(`Created gist ${j.id}. Paste this ID on your other devices.`); setSync(true,"Gist synced");}
     else {gstat("Syncing…"); await pullGist();}}
   catch(e){gstat("Couldn't connect: "+e.message,1);}});
 document.getElementById("cs-gforget")?.addEventListener("click",()=>{try{localStorage.removeItem(GKEY);}catch(e){} document.getElementById("cs-tok").value=""; document.getElementById("cs-gid").value=""; gstat("Forgotten on this device. Your gist is untouched.");});
