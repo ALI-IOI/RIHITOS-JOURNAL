@@ -12,7 +12,7 @@
   const phase = v => PHASES.some(p => p.k === v);
   const strip = (x, ...ks) => { const o = Object.assign({}, x); ks.forEach(k => delete o[k]); return o; };
   try {
-    if (obj(C.profile)) Object.assign(PROFILE, C.profile);
+    if (obj(C.profile)) Object.assign(PROFILE, strip(C.profile, "key")); // the key names this browser's storage;
     if (obj(C.text)) Object.assign(TEXT, C.text);
     if (Array.isArray(C.countdowns)) COUNTDOWNS.splice(0, COUNTDOWNS.length, ...C.countdowns.filter(x => x && x.date));
     if (Array.isArray(C.hard)) HARD.splice(0, HARD.length, ...C.hard.filter(h => Array.isArray(h) && h[2]));

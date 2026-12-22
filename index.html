@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- scripts only from this site (and Google's sign-in script for the Inbox); data goes to https services (GitHub Gist sync,
-     the Inbox connections). tools/build.py drops this for the single file, whose scripts are inline. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https:; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- scripts and pictures only from this site (and Google's sign-in script for the Inbox); data only to the services named under
+     connect-src, each explained in SECURITY.md. tools/build.py drops this for the single file, whose scripts are inline. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://accounts.google.com/gsi/ https://gmail.googleapis.com https://oauth.reddit.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.crossref.org https://api.stackexchange.com; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Rihito's Journal – Flight Path 2029 robotics tracker</title>
 <meta name="description" content="Rihito's Journal: a field log of every robotics build on the way from a first Arduino circuit to ESP32, ROS 2, autonomous drones and a research Masters, with phases, gates and a daily tracker.">
 <meta name="author" content="Rihito">
 <link rel="canonical" href="https://ali-ioi.github.io/RIHITOS-JOURNAL/">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="alternate" type="application/rss+xml" title="Rihito's Journal: builds and weekly logs" href="feed.xml">
 <meta name="theme-color" content="#0D1013">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ali-ioi.github.io/RIHITOS-JOURNAL/">
@@ -204,6 +206,7 @@
         <p class="cs-note">Uses a <b>private GitHub Gist</b> as your database. Create a fine-grained token with only <i>Gists: read and write</i>, paste it here once per device. The token never leaves this browser except to talk to api.github.com.</p>
         <label>Token<input id="cs-tok" type="password" autocomplete="new-password" placeholder="github_pat_…"></label>
         <label>Gist ID<input type="text" id="cs-gid" placeholder="leave empty to create one"></label>
+        <label class="m-check"><input type="checkbox" id="cs-gstay" checked>Stay connected on this device. Untick it on a computer you share: the token then goes when you close the tab.</label>
         <div class="cs-act"><button class="btn-ghost" type="button" id="cs-gforget">Forget on this device</button><button class="btn-pill" type="button" id="cs-gsave">Connect &amp; sync</button></div>
         <p class="cs-status" id="cs-gstat"></p></div>
       <div class="cs-card glass" id="cs-data"><h2>Backup</h2><p class="cs-note">Everything (progress, notes, parts, daily log, console edits) as one JSON file.</p>
@@ -269,6 +272,42 @@
   <section class="view" id="view-apply" hidden>
     <div class="view-head"><h1>Apply</h1><p class="head-note" data-t="applyEyebrow"></p><p data-t="applyLede"></p></div>
     <div id="apply"></div>
+  </section>
+  <section class="view" id="view-builds" hidden>
+    <div class="view-head"><h1>Builds</h1><p>One page per build: the goal, the parts, the wiring, a program you can run here, and what broke. Pick one below, or see which comes next.</p></div>
+    <div class="more" id="m-builds"><p class="empty">Loading…</p></div>
+  </section>
+  <section class="view" id="view-bench" hidden>
+    <div class="view-head"><h1>Bench</h1><p>Plug in an Arduino and watch its readings, or open a log file, plot it and measure how a controller answered. Nothing you open here leaves this browser.</p></div>
+    <div class="more" id="m-bench"><p class="empty">Loading…</p></div>
+  </section>
+  <section class="view" id="view-field" hidden>
+    <div class="view-head"><h1>Before you fly</h1><p>The wind and rain against limits you set, checklists that work without a connection, a record for each battery and each crash, and which safety standard covers what.</p></div>
+    <div class="more" id="m-field"><p class="empty">Loading…</p></div>
+  </section>
+  <section class="view" id="view-record" hidden>
+    <div class="view-head"><h1>Record</h1><p>What moved this week, which gates were tried, where the hours went, and the plan beside what really happened.</p></div>
+    <div class="more" id="m-record"><p class="empty">Loading…</p></div>
+  </section>
+  <section class="view" id="view-concepts" hidden>
+    <div class="view-head"><h1>Concepts</h1><p>Five ideas that keep coming back in these builds, in plain words, each with a drawing you can move.</p></div>
+    <div class="more" id="m-concepts"><p class="empty">Loading…</p></div>
+  </section>
+  <section class="view" id="view-map" hidden>
+    <div class="view-head"><h1>Learning map</h1><p>Pick a build, a skill or a book to see what it leans on and what it leads to. The links are read from the plan itself.</p></div>
+    <div class="more" id="m-map"><p class="empty">Loading…</p></div>
+  </section>
+  <section class="view" id="view-notes" hidden>
+    <div class="view-head"><h1>Notes</h1><p>Courses finished or dropped, chapters in your own words, and papers with a three-line summary.</p></div>
+    <div class="more" id="m-notes"><p class="empty">Loading…</p></div>
+  </section>
+  <section class="view" id="view-contribute" hidden>
+    <div class="view-head"><h1>Contribute</h1><p>Open issues marked for newcomers and robotics questions nobody has answered yet, and a log of what you gave back.</p></div>
+    <div class="more" id="m-contribute"><p class="empty">Loading…</p></div>
+  </section>
+  <section class="view" id="view-public" hidden>
+    <div class="view-head"><h1>Public page</h1><p>What visitors can see of this journal: only what its owner has ticked and published.</p></div>
+    <div class="more" id="m-public"><p class="empty">Loading…</p></div>
   </section>
   <footer class="jj-foot rule" id="jj-foot">
     <nav id="foot-nav" aria-label="Footer"></nav>

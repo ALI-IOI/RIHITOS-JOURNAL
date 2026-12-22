@@ -499,3 +499,4 @@ pre.ask-tpl{white-space:pre-wrap}
 @media (max-width:480px){.tele{grid-template-columns:1fr}.tele>div{border-left:0;border-top:1px solid var(--line)}.tele>div:first-child{border-top:0}.pt-form .w2,.pt-fbtns{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{.stage,.top,.jj-foot,.toolbar{display:none}}
+.m-check{display:flex;gap:10px;align-items:flex-start}.m-check input{width:20px;height:20px;flex:none;margin:1px 0 0}
