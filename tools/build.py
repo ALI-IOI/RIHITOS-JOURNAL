@@ -4,7 +4,7 @@
   python tools/build.py              -> dist/journal.html (everything inside, works offline)
   python tools/build.py --no-3d      -> without the live 3D screen; its still picture stays (smaller file)
 
-Both also write feed.xml (RSS): the builds that have a "published" date in data/builds/ and the weekly logs in data/public.js.
+Both also write the version in sw.js (commit it with every change to a served file) and feed.xml (RSS): the builds that have a "published" date in data/builds/ and the weekly logs in data/public.js.
 Run it again and commit feed.xml after changing either. The same input always gives the same file.
 
 Run it from the repository root. Needs only Python 3.
@@ -48,6 +48,14 @@ def feed():
 new, target = feed(), ROOT / "feed.xml"
 if not target.exists() or target.read_text(encoding="utf-8") != new:
     target.write_text(new, encoding="utf-8", newline="\n"); print("wrote", target)
+
+# ---------- sw.js: a new copy for every release ----------
+import hashlib
+sw = ROOT / "sw.js"; mark = hashlib.sha256()
+for f in sorted((p for pat in ("index.html", "css/*.css", "ds/*.css", "js/**/*.js", "data/**/*.js", "vendor/*.js") for p in ROOT.glob(pat)), key=lambda p: p.relative_to(ROOT).as_posix()):
+    mark.update(f.relative_to(ROOT).as_posix().encode() + b"\0" + f.read_bytes().replace(b"\r\n", b"\n"))
+old = sw.read_text(encoding="utf-8"); now = re.sub(r'CACHE=NAME\+"[^"]*"', f'CACHE=NAME+"{mark.hexdigest()[:12]}"', old, count=1)
+if now != old: sw.write_text(now, encoding="utf-8", newline="\n"); print("wrote", sw)
 
 # ---------- the single file ----------
 def css(m):

@@ -53,8 +53,24 @@ test("weather: nothing set gives no answer, a missing figure is not a go", () =>
   assert.match(JL.judge(h, { gust: 8 }).why[0], /gusts 9 m\/s, limit 8/); assert.equal(JL.judge({ wind: null }, { wind: 5 }).go, null); assert.equal(JL.judge(h, { rain: 0 }).go, true);
 });
 
+test("weather: gusts, rain and chance belong to the hour before a time", () => {
+  const h = own(JL.hours({ time: [0, 3600, 7200], wind_speed_10m: [2, 6, 3], wind_gusts_10m: [1, 15, 4], precipitation: [9, 0, 2], precipitation_probability: [90, 10, null], is_day: [1, 1, 0] }));
+  assert.deepEqual(h, [{ t: 0, wind: 6, gust: 15, rain: 0, chance: 10, sun: 1 }, { t: 3600, wind: 6, gust: 4, rain: 2, chance: null, sun: 1 }]);
+});
+test("serial lines with spaces round the sign keep their names", () => {
+  for (const [line, want] of [["pitch: 4.2", [["pitch", 4.2]]], ["pitch: 4.2, roll: 1.0", [["pitch", 4.2], ["roll", 1]]], ["pitch = 4.2", [["pitch", 4.2]]], ["Temp: 25.3 C", [["Temp", 25.3]]]]) assert.deepEqual(own(JL.serialLine(line)), want, line);
+});
+test("battery: the last entry of a day counts, and a top-up is not a capacity test", () => {
+  const e = (id, mv, x) => ({ id, day: "2026-12-01", kind: "cycle", mv, ...x });
+  const r = JL.battery({ cells: 3, mah: 1300 }, [e("bz2", 11400), e("bz1", 12600, { mah: 900 })], { cap: 80 });
+  assert.ok(Math.abs(r.cellV - 3.8) < 1e-9); assert.equal(r.left, null); assert.equal(r.retire, false);
+});
+test("DOI: broken escapes, brackets and old forms", () => {
+  assert.equal(JL.doi("10.1000/%E0%A4"), "10.1000/%E0%A4"); assert.equal(JL.doi("10.1002/foo(bar)"), "10.1002/foo(bar)"); assert.equal(JL.doi("(see 10.1002/foo)"), "10.1002/foo");
+  const sici = "10.1002/(SICI)1097-0258(19980815/30)17:15/16<1661::AID-SIM968>3.0.CO;2-2"; assert.equal(JL.doi(sici), sici);
+});
 test("battery: cycles, resistance growth, capacity and damage", () => {
-  const log = [{ day: "2027-02-01", kind: "check", mohm: 10 }, { day: "2027-03-01", kind: "cycle" }, { day: "2027-05-01", kind: "cycle", mohm: 21, mv: 11400, mah: 1700 }];
+  const log = [{ day: "2027-02-01", kind: "check", mohm: 10 }, { day: "2027-03-01", kind: "cycle" }, { day: "2027-05-01", kind: "cycle", mohm: 21, mv: 11400 }, { day: "2027-05-02", kind: "check", mah: 1700 }];
   const r = JL.battery({ cells: 3, mah: 2200 }, log, { cycles: 0, ohm: 2, cap: 80 });
   assert.equal(r.cycles, 2); assert.ok(Math.abs(r.cellV - 3.8) < 1e-9); assert.ok(r.retire); assert.equal(r.why.length, 2);
   assert.equal(JL.battery({ cells: 3, mah: 2200 }, log.slice(0, 2), { ohm: 2, cap: 80 }).retire, false); assert.ok(JL.battery({ damaged: true }, [], {}).retire);

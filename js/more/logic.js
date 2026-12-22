@@ -29,9 +29,9 @@ function parseCsv(text){
   if(!rows) throw new Error("No row in this file has a number in it.");
   return {names,cols:cols.map(c=>c.subarray(0,rows)),rows,skipped};
 }
-// one line of Serial.println: "a:1,b:2", "1,2,3" or "1 2 3" → [[name, value], …]; words alone give []
+// one line of Serial.println: "a:1,b:2", "a: 1, b = 2", "1,2,3" or "1 2 3" → [[name, value], …]; words alone give []
 function serialLine(line){
-  return String(line).trim().split(/[,\t;]+|\s+(?=[-+\d.])/).slice(0,12).map((p,i)=>{ const m=/^(?:([^:=]{1,30})[:=])?\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*[a-z%°]{0,4}$/i.exec(p.trim()); return m?[(m[1]||`value ${i+1}`).trim(),Number(m[2])]:null; }).filter(Boolean);
+  return String(line).trim().replace(/\s*([:=])\s*/g,"$1").split(/[,\t;]+|\s+(?=[-+\d.])/).slice(0,12).map((p,i)=>{ const m=/^(?:([^:=]{1,30})[:=])?\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*[a-z%°]{0,4}$/i.exec(p.trim()); return m?[(m[1]||`value ${i+1}`).trim(),Number(m[2])]:null; }).filter(Boolean);
 }
 const csvCell=v=>/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:String(v);
 const toCsv=(names,rows)=>[names,...rows].map(r=>r.map(v=>v==null||Number.isNaN(v)?"":csvCell(v)).join(",")).join("\r\n")+"\r\n";
@@ -99,22 +99,28 @@ function hoursTotals(daily,slotMin,acts,phases){
 }
 // planned against actual finish → days late (negative is early), or null when there is no actual date
 const slip=(due,done)=>isDay(due)&&isDay(done)?dayGap(due,done):null;
+// Open-Meteo gives gusts, rain and its chance for the hour that ENDS at a time, and the wind at that moment. So the hour that
+// starts at `t` takes those three from the next row, and the stronger of its two winds.
+const hours=h=>h.time.slice(0,-1).map((t,i)=>{ const at=k=>(h[k]||[])[i], next=k=>(h[k]||[])[i+1]??null, a=at("wind_speed_10m"), b=next("wind_speed_10m");
+  return {t:+t,wind:a==null||b==null?null:Math.max(a,b),gust:next("wind_gusts_10m"),rain:next("precipitation"),chance:next("precipitation_probability"),sun:at("is_day")}; });
 // one hour of forecast against the limits; a limit left empty is not judged, and with none set there is no answer at all
 function judge(hour,limits){
   const bad=[], none=[]; let used=0;
   for(const [k,label,unit] of [["wind","wind","m/s"],["gust","gusts","m/s"],["rain","rain","mm"],["chance","chance of rain","%"]]){ const lim=num(limits[k]); if(isNaN(lim)) continue; used++; if(hour[k]==null||isNaN(hour[k])) none.push(label); else if(hour[k]>lim) bad.push(`${label} ${hour[k]} ${unit}, limit ${lim}`); }
   return {go:!used?null:bad.length?false:none.length?null:true,why:!used?["no limits set"]:bad.length?bad:none.map(n=>`no figure for ${n}`)};
 }
-// a battery's record: [{day, kind:"cycle"|"store"|"check", mv?, mohm?, mah?}] against the owner's own limits
+// a battery's record: [{id, day, kind:"cycle"|"store"|"check", mv?, mohm?, mah?}] against the owner's own limits
 function battery(b,log,rule){
-  const L=log.slice().sort((x,y)=>x.day.localeCompare(y.day)), ohm=L.filter(x=>x.mohm>0), first=ohm[0], last=ohm.at(-1), cap=L.filter(x=>x.mah>0).at(-1), cycles=(num(b.startCycles)||0)+L.filter(x=>x.kind==="cycle").length, why=[];
+  const L=log.slice().sort((x,y)=>x.day.localeCompare(y.day)||String(x.id||"").localeCompare(String(y.id||"")))   /* an id starts with the time it was made */, ohm=L.filter(x=>x.mohm>0), first=ohm[0], last=ohm.at(-1), cap=L.filter(x=>x.kind==="check"&&x.mah>0).at(-1)   /* a top-up after normal use says nothing about capacity */, cycles=(num(b.startCycles)||0)+L.filter(x=>x.kind==="cycle").length, why=[];
   if(b.damaged) why.push("marked as swollen or damaged");
   if(rule.cycles&&cycles>=rule.cycles) why.push(`${cycles} cycles, your limit is ${rule.cycles}`);
   const grow=first&&last&&ohm.length>1?last.mohm/first.mohm:null; if(rule.ohm&&grow>=rule.ohm) why.push(`resistance is ${grow.toFixed(1)} times the first reading, your limit is ${rule.ohm}`);
   const left=cap&&b.mah>0?cap.mah/b.mah*100:null; if(rule.cap&&left!=null&&left<rule.cap) why.push(`holds ${Math.round(left)}% of its rated capacity, your limit is ${rule.cap}%`);
   const rest=L.filter(x=>x.mv>0).at(-1); return {cycles,grow,left,lastDay:L.at(-1)?.day||null,cellV:rest&&b.cells>0?rest.mv/1000/b.cells:null,retire:why.length>0,why};
 }
-const doi=s=>{ const m=/\b(10\.\d{4,9}\/[^\s"<>]{1,200})/.exec(decodeURIComponent(String(s||"").trim().replace(/%(?![0-9a-f]{2})/gi,"%25"))); return m?m[1].replace(/[.,;)\]]+$/,""):null; };
+// a DOI out of a link, a citation or on its own. Old ones may hold < > and brackets: kept when the DOI stands alone or the brackets pair up
+const doi=s=>{ let t=String(s||"").trim(); try{t=decodeURIComponent(t);}catch(e){} const alone=/^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)?10\.\S+$/i.test(t), m=(alone?/\b(10\.\d{4,9}\/[^\s"]{1,200})/:/\b(10\.\d{4,9}\/[^\s"<>]{1,200})/).exec(t); if(!m) return null;
+  let d=m[1]; const n=c=>d.split(c).length; while(/[.,;)\]]$/.test(d)&&!(d.endsWith(")")&&n("(")>=n(")"))&&!(d.endsWith("]")&&n("[")>=n("]"))) d=d.slice(0,-1); return d; };
 // text from Crossref can hold tags and entities: words only
 const plain=s=>String(s??"").replace(/<[^>]*>/g,"").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
 
@@ -143,5 +149,5 @@ function snapshot(state,ticks,day){
   return out;
 }
 const scriptFile=(call,o,note)=>`/* ${note} */\n${call}(${JSON.stringify(o,null,1).replace(/<\//g,"<\\/").replace(/\u2028|\u2029/g," ")});\n`;
-return {num,isoDay,isDay,dayGap,weekId,parseCsv,serialLine,toCsv,stepResponse,ics,qr,hoursTotals,slip,judge,battery,doi,plain,graph,PUBLIC_KINDS,PUBLIC_FIELDS,snapshot,scriptFile};
+return {num,isoDay,isDay,dayGap,weekId,parseCsv,serialLine,toCsv,stepResponse,ics,qr,hoursTotals,slip,hours,judge,battery,doi,plain,graph,PUBLIC_KINDS,PUBLIC_FIELDS,snapshot,scriptFile};
 })();

@@ -716,7 +716,8 @@ function renderConsole(){
   drawItems();
   document.getElementById("cs-rawtxt").value=JSON.stringify(CUSTOM,null,2);
   document.getElementById("cs-raw").onsubmit=e=>{e.preventDefault(); let o; try{o=JSON.parse(document.getElementById("cs-rawtxt").value||"{}");}catch(err){dstat("That isn't valid JSON: "+err.message,1); return;} if(!o||typeof o!=="object"||Array.isArray(o)){dstat("The top level must be an object.",1); return;} saveCustom(o,"Raw edits applied");};
-  const g=gcfg(); document.getElementById("cs-tok").value=g.token||""; document.getElementById("cs-gid").value=g.id||""; gstat();
+  const g=gcfg(); document.getElementById("cs-tok").value=g.token||""; document.getElementById("cs-gid").value=g.id||"";
+  try{document.getElementById("cs-gstay").checked=!sessionStorage.getItem(GKEY);}catch(e){} gstat();   // a token kept for this tab only stays that way when it is saved again
 }
 const val=id=>{const el=document.getElementById(id); return el?el.value.trim():"";};
 const softArm={};
@@ -769,9 +770,9 @@ function gstat(t,bad){const el=document.getElementById("cs-gstat"); const g=gcfg
 async function gfetch(url,opt={}){const g=gcfg(); const r=await fetch(url,Object.assign({cache:"no-store"},opt,{headers:Object.assign({"Accept":"application/vnd.github+json","Authorization":"Bearer "+g.token,"X-GitHub-Api-Version":"2022-11-28"},opt.headers||{})})); if(!r.ok){const e=new Error(r.status===401?"Token rejected (401)":r.status===404?"Gist not found (404)":"GitHub error "+r.status); e.status=r.status; throw e;} return r.json();}
 function markDirty(){ if(syncing) return; gDirty=true; const g=gcfg(); if(!g.token||!g.id) return; clearTimeout(gTimer); gTimer=setTimeout(()=>gRead?pushGist():pullGist(),2500); } // not read yet: read first, which then sends this change too
 let syncing=false;
-async function pushGist(){const g=gcfg(); if(!g.token||!g.id||gBusy||!gRead) return; gBusy=true;
-  try{await gfetch(GAPI+"/"+g.id,{method:"PATCH",body:JSON.stringify({files:{"journal.json":{content:JSON.stringify(bundle())}}})}); gDirty=false; gLast=new Date(); gstat(); if(mode!=="db") setSync(true,"Gist synced");}
-  catch(e){gstat("Push failed: "+e.message,1); if(mode!=="db") setSync(false,"Sync failed");} finally{gBusy=false;}}
+async function pushGist(){const g=gcfg(); if(!g.token||!g.id||gBusy||!gRead) return; gBusy=true; gDirty=false; let sent=false;   // an edit made while this is on its way sets gDirty again
+  try{await gfetch(GAPI+"/"+g.id,{method:"PATCH",body:JSON.stringify({files:{"journal.json":{content:JSON.stringify(bundle())}}})}); sent=true; gLast=new Date(); gstat(); if(mode!=="db") setSync(true,"Gist synced");}
+  catch(e){gDirty=true; gstat("Push failed: "+e.message,1); if(mode!=="db") setSync(false,"Sync failed");} finally{gBusy=false; if(sent&&gDirty) markDirty();}}
 async function pullGist(){const g=gcfg(); if(!g.token||!g.id||gBusy) return; gBusy=true; syncing=true;
   try{const j=await gfetch(GAPI+"/"+g.id); const f=j.files&&j.files["journal.json"]; let o=null;
     if(f){let txt=f.content; if(f.truncated&&f.raw_url) txt=await (await fetch(f.raw_url,{cache:"no-store"})).text(); o=JSON.parse(txt||"{}");}
@@ -779,7 +780,7 @@ async function pullGist(){const g=gcfg(); if(!g.token||!g.id||gBusy) return; gBu
     syncing=false; gRead=true;
     if(o&&o.v===1){const r=mergeBundle(o,false); if(r.customChanged){gBusy=false; location.reload(); return;}}
     gLast=new Date(); gstat(); if(mode!=="db") setSync(true,"Gist synced");
-    gBusy=false; const mine=bundle(); if(!o||gDirty||["progress","daily","parts","pins","more"].some(k=>JSON.stringify(o[k]||{})!==JSON.stringify(mine[k]||{}))) await pushGist();
+    gBusy=false; const mine=bundle(); if(!o||gDirty||["progress","daily","parts","pins","more","custom"].some(k=>JSON.stringify(o[k]||{})!==JSON.stringify(mine[k]||{}))) await pushGist();
   }catch(e){gstat("Pull failed: "+e.message,1); if(mode!=="db") setSync(false,"Sync failed");} finally{gBusy=false; syncing=false;}}
 document.getElementById("cs-gsave")?.addEventListener("click",async()=>{const token=val("cs-tok"), id=val("cs-gid"); if(!token){gstat("Paste a token first.",1); return;} if(id&&!/^[0-9a-f]{5,64}$/i.test(id)){gstat("That isn't a Gist ID: it is the row of letters and digits at the end of the gist's address.",1); return;}
   const stay=!!document.getElementById("cs-gstay")?.checked; gkeep({token,id},stay); gRead=false;

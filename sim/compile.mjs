@@ -13,6 +13,6 @@ for (const id of ids) {
     console.log(execFileSync("arduino-cli", ["compile", "--fqbn", "arduino:avr:uno", "--warnings", "all", "--output-dir", out, dir], { encoding: "utf8" }).trim());
     const hex = readFileSync(join(out, `${id}.ino.hex`), "utf8").replace(/\r/g, "").trim() + "\n", source = readFileSync(join(dir, `${id}.ino`), "utf8").replace(/\r/g, "");
     writeFileSync(join(dir, `${id}.hex`), hex);
-    writeFileSync(join(here, "..", "data", "builds", `${id}.program.js`), `/* made by sim/compile.mjs from sim/sketches/${id}/${id}.ino; change that and compile again */\nJOURNAL_PROGRAM(${JSON.stringify({ id: id.toUpperCase(), source, hex }, null, 1)});\n`);
+    writeFileSync(join(here, "..", "data", "builds", `${id}.program.js`), `/* made by sim/compile.mjs from sim/sketches/${id}/${id}.ino; change that and compile again.\n   "hex" holds the compiled sketch with parts of the Arduino AVR core 1.8.8 (LGPL-2.1 or later, vendor/LGPL-2.1.txt) and of avr-libc\n   (vendor/avr-libc-LICENSE.txt). To use another version of either, install it and run sim/compile.mjs. */\nJOURNAL_PROGRAM(${JSON.stringify({ id: id.toUpperCase(), source, hex }, null, 1)});\n`);
   } finally { rmSync(out, { recursive: true, force: true }); }
 }
