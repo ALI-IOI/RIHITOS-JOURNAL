@@ -9,14 +9,14 @@ Run it from the repository root. Needs only Python 3.
 import base64, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 no3d = "--no-3d" in sys.argv
-MIME = {".woff2": "font/woff2", ".webp": "image/webp", ".svg": "image/svg+xml"}
+MIME = {".woff2": "font/woff2", ".webp": "image/webp", ".avif": "image/avif", ".svg": "image/svg+xml"}
 def data(p): return f"data:{MIME[p.suffix]};base64," + base64.b64encode(p.read_bytes()).decode()
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 
 def css(m):
     f = ROOT / m.group(1); text = f.read_text(encoding="utf-8")
     # the fonts and pictures go inside too, so the single file looks the same offline
-    text = re.sub(r'url\("((?!data:)[^"]+\.(?:woff2|webp|svg))"\)', lambda u: f'url("{data((f.parent / u.group(1)).resolve())}")', text)
+    text = re.sub(r'url\("((?!data:)[^"]+\.(?:woff2|webp|avif|svg))"\)', lambda u: f'url("{data((f.parent / u.group(1)).resolve())}")', text)
     return "<style>\n" + text + "\n</style>"
 def js(m):
     src = m.group(1)

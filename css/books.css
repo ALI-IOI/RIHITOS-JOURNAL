@@ -1,0 +1,91 @@
+/* ---- Books: the stand, the case and the shelves. The books are boxes in 3D; see the books section of the page script ---- */
+.b3{--w:calc(var(--h)*.6944);--d3:calc(var(--h)*.125);--o:calc(var(--h)*.012);--rx:0deg;--ry:26deg;position:relative;display:block;flex:none;width:var(--w);height:var(--h);transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .5s var(--ease);font-style:normal}
+.b3 i{position:absolute;display:block;font-style:normal;backface-visibility:hidden}
+.b3-cover u,.b3-cover s{position:absolute;inset:0;text-decoration:none;backface-visibility:hidden}
+/* one sheet, six books wide: each cell is a spine (72) and a cover (400) by 576 */
+.b3-cover u,.b3-spine{background-image:url("../assets/covers.avif");background-size:calc(var(--h)*4.9167) calc(var(--h)*4);background-color:#20262C}
+.b3 .b3-cover{inset:0;transform-style:preserve-3d;backface-visibility:visible;transform-origin:left;transform:translateZ(calc(var(--d3)/2));transition:transform .9s var(--ease)}
+.b3-cover u{background-position:calc(var(--h)*(-.8194*var(--c) - .125)) calc(var(--h)*-1*var(--r));border-radius:0 2px 2px 0}
+.b3-cover u::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgb(255 255 255/.2) 46%,transparent 60%) no-repeat 130% 0/220% 100%;transition:background-position .9s var(--ease)}
+.b3-spine{width:var(--d3);height:var(--h);left:calc(var(--d3)/-2);background-position:calc(var(--h)*-.8194*var(--c)) calc(var(--h)*-1*var(--r));transform:rotateY(-90deg)}
+.b3-back{inset:0;background:color-mix(in srgb,#20262C 80%,#000);transform:rotateY(180deg) translateZ(calc(var(--d3)/2))}
+.b3-edge,.b3-top,.b3-foot{background:repeating-linear-gradient(90deg,#EFE7D6 0 1px,#D3C8B2 1px 2px)}
+.b3-edge{top:var(--o);bottom:var(--o);width:calc(var(--d3) - 2px);right:calc(var(--d3)/-2 + 1px);transform:rotateY(90deg) translateZ(calc(var(--o)*-1))}
+.b3-top,.b3-foot{left:0;width:calc(var(--w) - var(--o));height:calc(var(--d3) - 2px);background:repeating-linear-gradient(0deg,#EFE7D6 0 1px,#D3C8B2 1px 2px)}
+.b3-top{top:calc(var(--d3)/-2 + 1px);transform:rotateX(90deg) translateZ(calc(var(--o)*-1))}
+.b3-foot{bottom:calc(var(--d3)/-2 + 1px);transform:rotateX(-90deg) translateZ(calc(var(--o)*-1))}
+/* a finished book keeps its ribbon */
+.b3-read::before{content:"";position:absolute;z-index:1;left:62%;top:calc(var(--h)*-.045);width:calc(var(--h)*.045);height:calc(var(--h)*.2);background:#FF7A1A;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);transform:translateZ(calc(var(--d3)/2 + 1px))}
+/* a book without a cover of its own: its title on the spare one */
+.b3-plain em{position:absolute;color:#FF9A4D;font-style:normal;font-weight:700;overflow:hidden}
+.b3-plain u em{inset:auto 8% 7% 9%;font-size:calc(var(--h)*.07);line-height:1.05;max-height:3.2em}
+.b3-plain .b3-spine em{writing-mode:vertical-rl;inset:16% 0 7%;display:flex;align-items:center;font-size:calc(var(--h)*.05);line-height:1;white-space:nowrap}
+/* Books colours the whole site: the page, the top bar and every control take the cloth and text colours of the book in front */
+@property --room{syntax:"<color>";inherits:true;initial-value:#0D1013}
+@property --ink{syntax:"<color>";inherits:true;initial-value:#fff}
+:root:not(.on-books){--room:#0D1013!important}:root:not(.on-books)[data-theme="light"]{--room:#E9EDEF!important}
+:root.on-books[data-theme]{
+  --bg:var(--room); --fg:var(--ink); --muted:var(--ink); --faint:var(--ink); --accent:var(--ink); --accent-ink:var(--ink); --on-accent:var(--room);
+  --panel:color-mix(in srgb,var(--room) 86%,var(--counter)); --sunk:color-mix(in srgb,var(--room) 80%,var(--counter)); --solid:var(--panel); --hover:var(--sunk); --accent-soft:var(--sunk);
+  --line:color-mix(in srgb,var(--room) 70%,var(--ink)); --line-strong:color-mix(in srgb,var(--room) 24%,var(--ink));
+  --blue:var(--ink); --good:var(--ink); --warn:var(--ink); --crit:var(--ink); --skip:var(--ink); --blue-soft:var(--sunk); --good-soft:var(--sunk); --warn-soft:var(--sunk); --crit-soft:var(--sunk); --skip-soft:var(--sunk);
+  color-scheme:dark; transition:--room .7s var(--ease),--ink .35s var(--ease)}
+:root.on-books.ink-dark[data-theme]{color-scheme:light}
+/* the subject of the cover stands where the drone stands on the other pages */
+:root.on-books .stage{display:none}
+:root.on-books #view-books .view-head{min-height:0;padding:34px 0 0}
+:root.on-books #view-books .view-head :is(h1,p){text-shadow:none}:root.on-books .view-head p{max-width:46ch}:root.on-books .view-head::after{display:none}
+.bk-room{--h:290px;--pad:calc(max(0px,var(--vw,100vw)/2 - 640px) + clamp(16px,3vw,32px));position:relative;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:auto 336px auto auto;margin:0 calc(50% - var(--vw,100vw)/2) 34px;overflow-x:clip}
+.bk-wall{position:absolute;z-index:-1;top:-150px;right:calc(var(--pad) - 20px);width:min(720px,54vw);aspect-ratio:78/76;opacity:.62;pointer-events:none}
+.bk-say{min-height:326px;padding:30px 0 0 var(--pad);display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+.bk-say h2{max-width:24ch;font-size:clamp(1.5rem,1.1rem + 1.2vw,2.1rem);line-height:1.08}
+.bk-say p{margin:2px 0 0;max-width:47ch;line-height:1.5}.bk-say .bk-by{font-weight:600}
+.bk-say .bk-act{margin-top:8px}.bk-room .pill{border-color:var(--ink)}
+.bk-rail{position:relative;grid-column:1/-1;overflow-x:clip;perspective:1500px;perspective-origin:50% 20%;touch-action:pan-y;user-select:none;cursor:grab}
+.bk-rail:active{cursor:grabbing}
+/* the board the books stand on */
+.bk-rail::before{content:"";position:absolute;inset:auto 0 0;height:80px;background:linear-gradient(rgb(0 0 0/.4),rgb(0 0 0/.1))}
+.bk-slot{--s:clamp(-1,var(--d),1);position:absolute;left:50%;bottom:16px;width:calc(var(--h)*.6944);height:var(--h);margin-left:calc(var(--h)*-.3472);transform-style:preserve-3d;z-index:calc(20 - var(--a));cursor:pointer;
+  transform:translate3d(calc(var(--s)*92px + var(--d)*var(--gap,clamp(176px,13.5vw,260px))),0,calc(var(--a)*-70px - min(var(--a),1)*90px));transition:transform .7s cubic-bezier(.2,.9,.25,1),opacity .4s}
+.bk-slot.is-far{opacity:0;pointer-events:none}
+.bk-slot::after{content:"";position:absolute;left:-6%;right:-10%;bottom:-13px;height:26px;background:radial-gradient(closest-side,rgb(0 0 0/.55),transparent);transform:translateZ(-10px)}
+.bk-slot .b3{--ry:calc(var(--s)*-30deg);transition:transform .7s cubic-bezier(.2,.9,.25,1)}
+.bk-slot.is-on{transform:translate3d(0,-26px,110px)}.bk-slot.is-on .b3{--ry:22deg;--rx:-3deg}
+.bk-slot:not(.is-on):hover .b3{--rx:-4deg;transform:translateY(-8px) rotateX(var(--rx)) rotateY(var(--ry))}
+.bk-rail.is-held .b3{transition:none}
+.bk-room .b3-cover{pointer-events:none}
+.is-open .bk-slot.is-on{transform:translate3d(calc(var(--h)*.3),-34px,var(--near,130px))}
+.is-open .bk-slot.is-on .b3{--ry:10deg!important;--rx:-6deg!important}
+.is-open .bk-slot.is-on .b3-cover{transform:translateZ(calc(var(--d3)/2)) rotateY(-155deg)}
+.b3 .b3-page{top:var(--o);bottom:var(--o);left:0;right:var(--o);display:flex;flex-direction:column;gap:9px;padding:13% 10% 8% 13%;background:linear-gradient(90deg,#C9BEA8,#F3ECDD 12%);color:#23272A;transform:translateZ(calc(var(--d3)/2 - 2px))}
+.b3-page b{font-size:1.2rem;line-height:1}.b3-page span{font-size:.8125rem;line-height:1.42;overflow:hidden}.b3-page small{margin-top:auto;font-size:.75rem;line-height:1.35;color:#5A5448}
+.b3-cover s{background:repeating-linear-gradient(45deg,#D8662033 0 1px,transparent 1px 9px),repeating-linear-gradient(-45deg,#D8662033 0 1px,transparent 1px 9px),#EDE4D2;transform:rotateY(180deg)}
+.bk-edge{grid-column:1/-1;overflow:hidden;white-space:nowrap;font:400 .75rem/1 var(--f-mono);color:var(--foil);translate:0 -50%}
+.bk-desk{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:10px var(--pad) 0}
+.bk-no{min-width:5.2ch;font:600 .95rem var(--f-mono)}
+.bk-step{display:grid;place-items:center;min-width:44px;height:44px;padding:0;border:1px solid var(--ink);border-radius:2px;background:none;color:inherit;font-weight:600;cursor:pointer}
+.bk-step:hover{background:var(--ink);color:var(--room)}
+.bk-step svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}.bk-lid{width:88px}
+#bk-pos{flex:1;min-width:0;height:44px;margin-left:12px;accent-color:var(--ink);cursor:pointer}
+.bk-done{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-left:auto;font-size:.9rem;color:var(--muted)}.bk-done b{font:600 1.1rem var(--f-mono);color:var(--fg)}
+.bk-by{font-size:.9rem;color:var(--muted)}
+/* the shelves below: each book with what to read in it */
+.bk-shelf{margin-top:36px}
+.bk-shelf>h2{padding-bottom:10px;border-bottom:1px solid var(--line-strong)}
+.bk-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(25rem,1fr));gap:34px 36px;padding-top:26px}
+.bk-card{display:grid;grid-template-columns:150px 1fr;gap:22px;align-items:start;min-width:0}
+.bk-take{--h:194px;display:grid;place-items:center;height:210px;padding:0;border:0;background:none;cursor:pointer;perspective:900px}
+.bk-take:is(:hover,:focus-visible) .b3{--ry:8deg}
+.bk-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bk-info h3{font-size:1.1rem;font-weight:600;line-height:1.25}
+.bk-when{font-size:.9rem;color:var(--accent-ink)}
+.bk-read{margin:2px 0 6px;font-size:.925rem;line-height:1.45;color:var(--muted)}.bk-read b{color:var(--fg);font-weight:600}
+.bk-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (max-width:860px){
+  .bk-room{--h:236px;grid-template-columns:minmax(0,1fr);grid-template-rows:204px 292px auto auto auto}
+  .bk-wall{width:min(112vw,520px);right:auto;left:50%;translate:-50% 0;top:0}
+  .bk-rail{grid-row:1/3;grid-column:1}.bk-slot{--gap:104px;--near:10px}.bk-edge{grid-row:3}.bk-desk{grid-row:4;flex-wrap:wrap}.bk-no{flex:1}#bk-pos{flex:1 0 100%;margin:0}.bk-say{grid-row:5;min-height:390px;padding:18px var(--pad) 0}
+  .bk-done{margin-left:0}.bk-row{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){.bk-card{grid-template-columns:118px 1fr;gap:16px}.bk-take{--h:150px;height:164px}}
+@media (prefers-reduced-motion:reduce){.b3,.b3 .b3-cover,.b3-cover u::after,.bk-slot,.bk-slot .b3,:root.on-books[data-theme]{transition:none}}

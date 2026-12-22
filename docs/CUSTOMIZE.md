@@ -32,6 +32,7 @@ Everything the app shows comes from this one file of plain JavaScript constants:
 | `PHASES`, `ITEMS`, `LINKS` | Roadmap phases, items and their learning links |
 | `TRACKS`, `RES` | Learn page |
 | `BOOKS`, `SHELVES` | Books page |
+| `COVERS` | the drawn covers: how each title starts, then the cloth, foil and text colours. The whole Books page takes them when that book is in front. A book that isn't listed gets the spare cover with its title printed on |
 | `PCATS`, `INV0`, `BUY0` | Parts inventory and shopping list (first-run defaults) |
 | `CREDS`, `DOMAINS`, `SKILLS`, `COMM` | Credentials, Skills and Community pages |
 | `PLAN`, `PORT`, `APPLY`, `BAYS` | Plan, Portfolio and Apply pages, and the list of pages on the home screen |
@@ -42,6 +43,22 @@ Rules that keep it working:
 - Item IDs must be unique. Prefixes such as `A1`, `E3`, `R5`, `K2` become clickable chips on the Parts page.
 - Dates are `YYYY-MM-DD` strings.
 - Keep `PROFILE.key` the same once you start; it names the browser storage that holds your progress.
+
+## A cover for a new book
+
+A new book works straight away: it gets the spare cover with its title printed on. To draw it one of its own (Blender 5 and
+Python with numpy, scipy, Pillow, fonttools and brotli):
+
+1. In `tools/covers/`, add its subject to `subjects.py` and its line (title, author, cloth, foil, layout) to `C` in `engrave.py`.
+2. Render, then draw the sheet and the text pictures, naming the subjects in shelf order with the spare, `drone`, last:
+
+   ```
+   blender -b --factory-startup -P tools/covers/subjects.py -- RENDERS
+   python tools/covers/engrave.py RENDERS assets/covers.avif stick parts … drone
+   python tools/covers/wall.py RENDERS data/book-art.js stick parts … drone
+   ```
+3. Add the title to `COVERS` in `data/journal.js` at the same place. If the sheet gains a row (six books each), change the
+   `calc(var(--h)*N)` height of `background-size` in the books stylesheet to the new number of rows.
 
 ## Single-file version
 

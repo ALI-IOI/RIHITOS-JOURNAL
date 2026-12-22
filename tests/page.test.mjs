@@ -23,7 +23,7 @@ test("the single-file build runs and carries the 3D scene, the fonts and the sti
   assert.ok(out.includes("data:font/woff2;base64,"), "fonts inline");
   assert.ok(out.includes("data:image/webp;base64,"), "still pictures inline");
   assert.ok(!out.includes("Content-Security-Policy"));
-  assert.ok(!/<script[^>]* src="(?:js|data|vendor)\//.test(out) && !/<link rel="stylesheet" href="(?:css|ds)\//.test(out) && !/url\("(?!data:)[^"]+\.(?:woff2|webp|svg)"\)/.test(out), "nothing left to fetch");
+  assert.ok(!/<script[^>]* src="(?:js|data|vendor)\//.test(out) && !/<link rel="stylesheet" href="(?:css|ds)\//.test(out) && !/url\("(?!data:)[^"]+\.(?:woff2|webp|avif|svg)"\)/.test(out), "nothing left to fetch");
 });
 
 test("every page has a bay on the home screen's list or a line in the menu, and every bay opens a page that exists", () => {

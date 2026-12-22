@@ -81,7 +81,7 @@ let currentView=null;
 const replay=(el,cls)=>{el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);};
 function swap(v){
   VIEWS.forEach(([k])=>{document.getElementById("view-"+k).hidden=k!==v;});
-  document.documentElement.classList.toggle("on-home",v==="home"); paintNav(v);
+  document.documentElement.classList.toggle("on-home",v==="home"); document.documentElement.classList.toggle("on-books",v==="books"); paintNav(v);
   window.scrollTo({top:0,behavior:"instant"});
   if(!REDUCE&&currentView) replay(document.getElementById("view-"+v),"enter");
   currentView=v; renderView(v);
@@ -157,27 +157,102 @@ const lTrack=document.getElementById("l-track"), lFree=document.getElementById("
 lTrack.innerHTML=`<option value="">All topics</option>`+TRACKS.map(t=>`<option value="${t.k}">${esc(t.name)}</option>`).join("");
 lTrack.addEventListener("change",renderLearn);
 [lFree,lPaid,lBest].forEach(b=>b.addEventListener("click",()=>{ if(b===lFree&&on(lPaid)) lPaid.setAttribute("aria-pressed","false"); if(b===lPaid&&on(lFree)) lFree.setAttribute("aria-pressed","false"); toggle(b); renderLearn();}));
-let bkEss=false,bkFree=false,bkHide=false,bkQ="";
-function cover(b,big){const [bg,ink]=COV[b.c];const L=Math.max(...b.t.split(/\s+/).map(w=>w.length));const fs=big?Math.min(b.t.length>34?21:26,150/(L*.62)):Math.min(b.t.length>34?10.5:12,66/(L*.62));return `<div class="bk-cover${big?" big":""}${b.t.length>34?" long":""}" lang="en" style="--cb:${bg};--ci:${ink}" aria-hidden="true"><span class="bk-ct" style="font-size:${fs.toFixed(1)}px">${esc(b.t)}</span><span class="bk-ca">${esc(b.by)}</span></div>`;}
+
+/* The Books page. Every book is a real box in 3D (CSS transforms): cover, spine, page block and back. The covers are our
+   own: one sheet, assets/covers.avif, and the same subjects in text characters, data/book-art.js; tools/covers/ draws both.
+   COVERS in data/journal.js lists the titles in the sheet's order, each with its cloth, foil and text colour; a book that
+   isn't in it gets the spare cover, the last one, with its title printed on. */
+let bkEss=false, bkFree=false, bkHide=false, bkQ="", bkPick=null, bkOpen=false;
+const BK_SPARE=["","#20262C","#FF9A4D","#FFFFFF"];
+const coverAt=b=>{ const i=COVERS.findIndex(c=>b.t.startsWith(c[0])); return i<0?COVERS.length:i; };
+// a book: how it stands is up to the CSS (--h height, --ry turn); the page inside is only made for the ones on the big shelf
+function book3d(b,inside=false){
+  const i=coverAt(b), own=i<COVERS.length, name=own?"":`<em>${esc(b.t)}</em>`;
+  return `<span class="b3${own?"":" b3-plain"}${st(b.id)===2?" b3-read":""}" lang="en" aria-hidden="true" style="--c:${i%6};--r:${Math.floor(i/6)}"><i class="b3-back"></i><i class="b3-edge"></i><i class="b3-top"></i><i class="b3-foot"></i>${inside?`<i class="b3-page"><b>Read</b><span>${esc(b.read)}</span><small>${esc(b.when)}</small></i>`:""}<i class="b3-spine">${name}</i><i class="b3-cover"><u>${name}</u>${inside?"<s></s>":""}</i></span>`;
+}
+const bkList=()=>SHELVES.flatMap(([k])=>BOOKS.filter(b=>b.sh===k&&(!bkEss||b.ess)&&(!bkFree||b.cost==="Free")&&(!bkHide||st(b.id)!==2)&&(!bkQ||(b.t+" "+b.by).toLowerCase().includes(bkQ.toLowerCase()))));
+const bkNext=()=>BOOKS.find(b=>b.ess&&st(b.id)<2)||BOOKS[0];
+const bkAt=list=>Math.max(0,list.findIndex(b=>b.id===(bkPick||bkNext().id)));
+const bkInfo=f=>`<h2>${f===bkNext()?"Read next: ":""}${esc(f.t)}</h2><div class="bk-by">${esc(f.by)} · ${esc(f.pub)} · ${esc(f.when)}</div><p>${esc(f.why)}</p><p><b>Read:</b> ${esc(f.read)}</p><div class="bk-act"><a class="btn-pill" href="${safeUrl(f.url)}" target="_blank" rel="noopener">${f.cost==="Free"?"Read it online":"Find the book"}</a>${pillSelect("s",f.id,st(f.id)).replace(` id="s-${esc(f.id)}"`,"")}</div>`;
 function renderBooks(){
   const host=document.getElementById("books"); if(!host) return;
   const done=BOOKS.filter(b=>st(b.id)===2).length, essAll=BOOKS.filter(b=>b.ess), essDone=essAll.filter(b=>st(b.id)===2).length;
-  const f=BOOKS.find(b=>b.ess&&st(b.id)<2)||BOOKS[0];
-  const focusQ=document.activeElement&&document.activeElement.id==="bk-q";
-  const list=BOOKS.filter(b=>(!bkEss||b.ess)&&(!bkFree||b.cost==="Free")&&(!bkHide||st(b.id)!==2)&&(!bkQ||(b.t+" "+b.by).toLowerCase().includes(bkQ.toLowerCase())));
+  const ae=document.activeElement, focusQ=ae&&ae.id==="bk-q", list=bkList();
   const shelves=SHELVES.map(([k,n])=>{const bs=list.filter(b=>b.sh===k); if(!bs.length) return "";
-    return `<div class="bk-shelf"><h2>${esc(n)}</h2><div class="bk-row">${bs.map(b=>`<article class="bk-card${st(b.id)===2?" is-done":""}">${cover(b)}<div class="bk-info"><div class="bk-tags">${b.ess?'<span class="tag best">★ Essential</span>':""}<span class="tag ${b.cost==="Free"?"free":"paid"}">${b.cost}</span></div><h3>${esc(b.t)}</h3><div class="bk-by">${esc(b.by)} · ${esc(b.pub)}</div><div class="bk-when">${esc(b.when)}</div><p class="bk-read"><b>Read:</b> ${esc(b.read)}</p><div class="bk-act"><a class="lk" href="${safeUrl(b.url)}" target="_blank" rel="noopener" aria-label="Open ${esc(b.t)}">Open</a>${pillSelect("s",b.id,st(b.id))}</div></div></article>`).join("")}</div></div>`;}).join("");
-  host.innerHTML=`<div class="bk-stage glass"><div class="bk-hero">
-    <div class="bk-feature">${cover(f,1)}</div>
-    <div class="bk-why"><h2>Read next: ${esc(f.t)}</h2><div class="bk-by">${esc(f.by)} · ${esc(f.when)}</div><p>${esc(f.why)}</p><p class="bk-read"><b>Read:</b> ${esc(f.read)}</p><div class="bk-act"><a class="btn-pill" href="${safeUrl(f.url)}" target="_blank" rel="noopener">Open the book</a>${pillSelect("s",f.id,st(f.id)).replace(` id="s-${esc(f.id)}"`,"")}</div></div>
-    <div class="bk-prog"><div class="bk-big">${done}<span>/${BOOKS.length}</span></div><div class="bk-by">books done</div>${asc(essDone/essAll.length*100,18)}<div class="bk-by">${essDone} of ${essAll.length} essentials</div></div>
-  </div></div>
-  <div class="toolbar bk-tools"><input id="bk-q" class="search" type="search" placeholder="Titles or authors" value="${esc(bkQ)}" aria-label="Search books"><button class="chip glass" data-bk="ess" aria-pressed="${bkEss}">★ Essential only</button><button class="chip glass" data-bk="free" aria-pressed="${bkFree}">Free only</button><button class="chip glass" data-bk="hide" aria-pressed="${bkHide}">Hide finished</button></div>
+    return `<div class="bk-shelf"><h2>${esc(n)}</h2><div class="bk-row">${bs.map(b=>`<article class="bk-card"><button type="button" class="bk-take" data-pick="${esc(b.id)}" aria-label="Show ${esc(b.t)} on the shelf">${book3d(b)}</button><div class="bk-info"><div class="bk-tags">${b.ess?'<span class="tag best">★ Essential</span>':""}<span class="tag ${b.cost==="Free"?"free":"paid"}">${b.cost}</span></div><h3>${esc(b.t)}</h3><div class="bk-by">${esc(b.by)} · ${esc(b.pub)}</div><div class="bk-when">${esc(b.when)}</div><p class="bk-read"><b>Read:</b> ${esc(b.read)}</p><div class="bk-act"><a class="lk" href="${safeUrl(b.url)}" target="_blank" rel="noopener" aria-label="Open ${esc(b.t)}">Open</a>${pillSelect("s",b.id,st(b.id))}</div></div></article>`).join("")}</div></div>`;}).join("");
+  host.innerHTML=`${list.length?`<section class="bk-room" id="bk-room" aria-label="Bookshelf"><canvas class="bk-wall" id="bk-wall" aria-hidden="true"></canvas>
+    <div class="bk-say" id="bk-say" aria-live="polite"></div>
+    <div class="bk-rail" id="bk-rail" aria-hidden="true">${list.map((b,i)=>`<div class="bk-slot" data-i="${i}">${book3d(b,true)}</div>`).join("")}</div>
+    <div class="bk-edge" aria-hidden="true">${"+----------".repeat(48)}</div>
+    <div class="bk-desk"><span class="bk-no" id="bk-no"></span><button type="button" class="bk-step" data-bk="prev" aria-label="Previous book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="bk-step bk-lid" data-bk="open"></button><button type="button" class="bk-step" data-bk="next" aria-label="Next book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><input type="range" id="bk-pos" min="1" max="${list.length}" step="1" aria-label="Book on the shelf"></div></section>`:""}
+  <div class="toolbar bk-tools"><input id="bk-q" class="search" type="search" placeholder="Titles or authors" value="${esc(bkQ)}" aria-label="Search books"><button class="chip glass" data-bk="ess" aria-pressed="${bkEss}">★ Essential only</button><button class="chip glass" data-bk="free" aria-pressed="${bkFree}">Free only</button><button class="chip glass" data-bk="hide" aria-pressed="${bkHide}">Hide finished</button><span class="bk-done"><b>${done}</b> of ${BOOKS.length} done ${asc(essDone/essAll.length*100,14)} ${essDone} of ${essAll.length} essentials</span></div>
   ${shelves||'<div class="note glass">No books match these filters.</div>'}`;
+  if(list.length){ bkPlace(list,true); bkWall.size(); }
   if(focusQ){const q=document.getElementById("bk-q"); q.focus(); q.setSelectionRange(q.value.length,q.value.length);}
 }
-document.addEventListener("click",e=>{const b=e.target.closest("[data-bk]"); if(!b) return; const k=b.dataset.bk; if(k==="ess") bkEss=!bkEss; if(k==="free") bkFree=!bkFree; if(k==="hide") bkHide=!bkHide; renderBooks();});
-document.addEventListener("input",e=>{if(e.target.id==="bk-q"){bkQ=e.target.value; renderBooks();}});
+/* the whole page takes the colours of the book in front: css/books.css hands --room, --ink and --counter to the site's own
+   colours while Books is open. In the dark theme the cloth is deepened, so the page stays a dark one. Returns the colour of the art. */
+const bkRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), bkLum=h=>bkRgb(h).reduce((s,v,i)=>s+[.2126,.7152,.0722][i]*Math.pow(v/255,2.2),0);
+const bkMeta=document.querySelector('meta[name="theme-color"]'), bkBar=bkMeta?.content; let bkCols=BK_SPARE;
+function bkPaint(cols=bkCols){
+  bkCols=cols; const [,cloth,foil,ink]=cols, r=document.documentElement, dark=r.dataset.theme!=="light";
+  const k=bkLum(cloth)>.4?.24:.42, room=dark?"#"+bkRgb(cloth).map((v,i)=>Math.round(v*k+[11,14,16][i]*(1-k)).toString(16).padStart(2,"0")).join(""):cloth, text=dark?"#FFFFFF":ink;
+  r.style.setProperty("--room",room); r.style.setProperty("--ink",text); r.style.setProperty("--counter",text==="#FFFFFF"?"#000":"#fff"); r.classList.toggle("ink-dark",text!=="#FFFFFF");
+  const art=dark&&bkLum(cloth)>bkLum(foil)?cloth:foil; r.style.setProperty("--foil",art); if(bkMeta) bkMeta.content=r.classList.contains("on-books")?room:bkBar; return art;
+}
+new MutationObserver(()=>{ bkWall.tint(bkPaint()); }).observe(document.documentElement,{attributeFilter:["data-theme","class"]});
+// stand the shelf around the chosen book: it steps forward and its neighbours turn towards it
+function bkPlace(list,still=false){
+  const at=bkAt(list), f=list[at], n=list.length, room=document.getElementById("bk-room"), i=coverAt(f); room.classList.toggle("is-open",bkOpen); const art=bkPaint(COVERS[i]||BK_SPARE);
+  room.querySelectorAll(".bk-slot").forEach((s,k)=>{ let d=k-at; if(n>10){ if(d>n/2) d-=n; if(d<-n/2) d+=n; } const far=Math.abs(d); s.style.setProperty("--d",d); s.style.setProperty("--a",far); s.classList.toggle("is-on",!d); s.classList.toggle("is-far",far>5); const b=s.firstElementChild; b.style.removeProperty("--ry"); b.style.removeProperty("--rx"); });
+  const say=document.getElementById("bk-say"); if(say.dataset.id!==f.id||still){ say.dataset.id=f.id; say.innerHTML=bkInfo(f); }
+  document.getElementById("bk-no").textContent=`${String(at+1).padStart(2,"0")}/${String(n).padStart(2,"0")}`; room.querySelector(".bk-lid").textContent=bkOpen?"Close":"Open";
+  const p=document.getElementById("bk-pos"); p.value=at+1; p.setAttribute("aria-valuetext",f.t); bkWall.show(i,art,still);
+}
+function bkGo(i){ const l=bkList(); if(!l.length) return; bkPick=l[(i+l.length)%l.length].id; bkOpen=false; bkPlace(l); }
+const bkStep=d=>bkGo(bkAt(bkList())+d);
+function bkLid(){ bkOpen=!bkOpen; bkPlace(bkList()); }
+/* the wall: the subject of the cover in text characters, in the foil's colour. A new book sweeps across it from the middle:
+   every character flickers through a few others before it settles. Characters are drawn once, on a sheet, and copied from
+   there, and only the cells that change are touched. Nothing runs once the picture has settled. */
+const bkWall=(()=>{
+  const W=78, H=46, N=W*H, NOISE="01<>/[]{}=+*#%:;.-|", CH=Array.from({length:95},(_,i)=>String.fromCharCode(32+i)).join(""), STEP=45;
+  let now=new Array(N).fill(" "), from=now, to=now, seen=[], t0=0, last=-1, raf=0, color="#fff", sheet=null, cw=0, ch=0;
+  const wait=Array.from({length:N},(_,i)=>{ const x=i%W-W/2, y=(Math.floor(i/W)-H/2)*1.7; return Math.hypot(x,y)*7+((i*7919)%97)*1.8; });
+  const grid=i=>{ const r=(BOOK_ART[i]||"").split("\n"); return Array.from({length:N},(_,k)=>(r[Math.floor(k/W)]||"")[k%W]||" "); };
+  const wall=()=>{ const c=document.getElementById("bk-wall"); return c&&cw?c:null; };
+  function ink(){ sheet=document.createElement("canvas"); sheet.width=cw*CH.length; sheet.height=ch; const x=sheet.getContext("2d"); x.fillStyle=color; x.textBaseline="middle"; x.textAlign="center"; x.font=`500 ${(cw/.6).toFixed(2)}px "JetBrains Mono", monospace`; [...CH].forEach((g,i)=>x.fillText(g,(i+.5)*cw,ch/2)); }
+  function paint(all){ const c=wall(); if(!c) return; const x=c.getContext("2d"); if(all){ x.clearRect(0,0,c.width,c.height); seen=[]; }
+    for(let k=0;k<N;k++){ const g=now[k]; if(g===(seen[k]||" ")) continue; const px=k%W*cw, py=Math.floor(k/W)*ch; if(!all) x.clearRect(px,py,cw,ch); if(g!==" ") x.drawImage(sheet,CH.indexOf(g)*cw,0,cw,ch,px,py,cw,ch); } seen=now; }
+  function tick(t){ raf=0; const e=t-t0, n=Math.floor(e/STEP); let busy=true;
+    if(n!==last){ last=n; busy=false; now=to.map((g,k)=>{ const d=e-wait[k]; if(d>190) return g; busy=true; if(d<0) return from[k]; return g===" "&&from[k]===" "?" ":NOISE[(k*31+n*17)%NOISE.length]; }); paint(); }
+    if(busy) raf=requestAnimationFrame(tick); }
+  return {
+    size(){ const c=document.getElementById("bk-wall"), page=document.documentElement; if(!c) return; page.style.setProperty("--vw",page.clientWidth+"px"); /* 100vw would count the scrollbar */ if(!c.clientWidth) return; const d=Math.min(2,devicePixelRatio||1); cw=Math.max(4,Math.round(c.clientWidth*d/W)); ch=Math.round(c.clientHeight*d/H); c.width=cw*W; c.height=ch*H; ink(); paint(true); },
+    tint(col){ if(col===color) return; color=col; if(wall()){ ink(); paint(true); } },
+    show(i,col,still){ const g=grid(i); if(still||REDUCE){ cancelAnimationFrame(raf); raf=0; now=to=g; color=col; if(wall()){ ink(); paint(true); } return; } this.tint(col); from=now; to=g; t0=performance.now(); last=-1; if(!raf) raf=requestAnimationFrame(tick); }
+  };
+})();
+addEventListener("resize",()=>bkWall.size()); document.fonts?.load('500 12px "JetBrains Mono"').then(()=>bkWall.size());
+document.addEventListener("click",e=>{
+  const p=e.target.closest("[data-pick]"); if(p){ bkPick=p.dataset.pick; bkOpen=false; bkPlace(bkList()); document.getElementById("bk-room").scrollIntoView({block:"center",behavior:REDUCE?"auto":"smooth"}); return; }
+  const b=e.target.closest("[data-bk]"); if(!b) return; const k=b.dataset.bk;
+  if(k==="prev") return bkStep(-1); if(k==="next") return bkStep(1); if(k==="open") return bkLid();
+  if(k==="ess") bkEss=!bkEss; if(k==="free") bkFree=!bkFree; if(k==="hide") bkHide=!bkHide; renderBooks(); document.querySelector(`[data-bk="${k}"]`)?.focus();
+});
+document.addEventListener("input",e=>{ if(e.target.id==="bk-q"){bkQ=e.target.value; renderBooks();} if(e.target.id==="bk-pos") bkGo(+e.target.value-1); });
+document.addEventListener("keydown",e=>{ if(!e.target.closest?.("#bk-room")||e.target.matches("input,select")) return; const d={ArrowLeft:-1,ArrowRight:1}[e.key]; if(d){ e.preventDefault(); bkStep(d); } });
+// on the shelf: drag sideways to move along it, tap a book to take it, tap the front one to open it; with a mouse, drag the front one to turn it
+document.addEventListener("pointerdown",e=>{
+  const rail=e.target.closest("#bk-rail"); if(!rail||e.button) return; const slot=e.target.closest(".bk-slot"), front=slot&&slot.classList.contains("is-on"), turn=front&&e.pointerType==="mouse", b=slot&&slot.firstElementChild, x0=e.clientX, y0=e.clientY; let moved=0, at=0;
+  const cs=b&&getComputedStyle(b), ry=cs?parseFloat(cs.getPropertyValue("--ry")):0, rx=cs?parseFloat(cs.getPropertyValue("--rx")):0; rail.setPointerCapture(e.pointerId);
+  const move=m=>{ const dx=m.clientX-x0; moved=Math.max(moved,Math.hypot(dx,m.clientY-y0)); if(moved<6) return;
+    if(turn){ rail.classList.add("is-held"); b.style.setProperty("--ry",(ry+dx*.6).toFixed(1)+"deg"); b.style.setProperty("--rx",Math.max(-30,Math.min(30,rx-(m.clientY-y0)*.35)).toFixed(1)+"deg"); }
+    else { const s=Math.round(-dx/110); if(s!==at){ bkStep(s-at); at=s; } } };
+  const end=u=>{ rail.classList.remove("is-held"); rail.removeEventListener("pointermove",move); if(u.type==="pointerup"&&moved<6&&slot) front?bkLid():bkGo(+slot.dataset.i); };
+  rail.addEventListener("pointermove",move); rail.addEventListener("pointerup",end,{once:true}); rail.addEventListener("pointercancel",end,{once:true});
+});
+document.addEventListener("wheel",e=>{ if(!e.target.closest?.("#bk-room")||Math.abs(e.deltaX)<=Math.abs(e.deltaY)) return; e.preventDefault(); if(e.timeStamp-(bkGo.t||0)<160||Math.abs(e.deltaX)<8) return; bkGo.t=e.timeStamp; bkStep(Math.sign(e.deltaX)); },{passive:false});
 
 const PKEY=PROFILE.key+"-parts";
 const seedParts=()=>({inv:INV0.map((r,i)=>({id:"i"+i,name:r[0],qty:r[1],cat:r[2],note:r[3]})),buy:BUY0.map((r,i)=>({id:"b"+i,seq:i,name:r[0],qty:r[1],for:r[2],by:r[3],lo:r[4],hi:r[5],note:r[6],cat:r[7]}))});
