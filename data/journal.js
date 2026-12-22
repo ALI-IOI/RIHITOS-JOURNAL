@@ -5,7 +5,7 @@ const PROFILE={
   name:"Rihito", first:"Rihito",
   title:"Rihito's Journal",
   titleWords:["RIHITO’S","JOURNAL"],
-  code:"FP29",                   // short code printed on the cards
+  code:"FP29",                   // short code for this journal
   currency:"৳",
   start:"2026-10-01", end:"2029-07-31",
   weekStart:1                    // 0 Sunday … 6 Saturday
@@ -18,7 +18,7 @@ const TEXT={
   kicker:"A field log of everything I build, from a blinking LED to <span>autonomous flight</span>",
   homeLine:"Every build, gate and test flight on the way from Dhaka to a research lab in Japan, logged in one place.",
   capLeft:"23.81°N 90.41°E · <b>Dhaka</b>", capRight:"CSE '29 · <b>Aerial robotics</b>",
-  heroName:'<span>Flight</span><span class="o">Path</span>',
+  heroName:'<span>Flight</span> <span class="o">Path</span>',
   lede:"From a blinking LED in Dhaka to autonomous drones and a research lab in Japan. Every build carries intention, data and a story you don't see in the code.",
   statement:"The 2026 Arduino Uno that started it all. <em>Seven phases, 15 hours a week, one record of things that fly.</em>",
   manifesto:"More than tutorials, more than parts, more than a degree. A public record of things that fly, measured, logged and shared, one gate at a time.",
@@ -37,7 +37,7 @@ const COUNTDOWNS=[
   {label:"Days to graduation",date:"2029-07-31"}
 ];
 
-/* ---------- the four nodes on the home stage: [label, phase key] ---------- */
+/* ---------- the four subsystems on the home screen: [label, phase key] ---------- */
 const LX=[["Arduino","p1"],["ESP32","p1b"],["ROS 2","p3"],["Drones","p4"]];
 
 /* ---------- daily tracker ---------- */
@@ -356,7 +356,7 @@ const LINKS={
  CR2:[["C++ Institute exams","https://cppinstitute.org/certification-exams"]],
  CR3:[["ROS 2 skills certification","https://discourse.openrobotics.org/t/new-ros-2-skills-certification-courses/42181"],["The Construct","https://www.theconstruct.ai/"]],
  CR4:[["JLPT official site","https://www.jlpt.jp/e/"]],
- CR5:[["IELTS","https://ielts.org/"]],
+ CR5:[["Days to IELTS","https://ielts.org/"]],
  CR6:[["JLPT official site","https://www.jlpt.jp/e/"]],
  CR7:[["Jetson AI Specialist","https://blogs.nvidia.com/blog/jetson-ai-specialists-certification-program"]],
  PF1:[["GitHub profile README","https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/customizing-your-profile/managing-your-profile-readme"]],
@@ -466,35 +466,36 @@ const BUY0=[
  ["Jetson Orin Nano Super (optional)",1,"X2, X3","2028-08",55000,65000,"$399 after NVIDIA's July 2026 price rise; borrow first","Computers & cameras"]
 ];
 
-const DECK=[
- {k:"mission",n:"Mission",ty:"Overview",c:"var(--accent)",holo:1,art:"drone",st:H=>["Days left",H.daysTo("2029-07-31")],
-  m:[["Gate check",H=>MAIN.length,"Seven phases, each closed by a test you pass or fail."],["Now playing",H=>H.curPhase().code.replace("PH ","P"),"The phase you're in and the gate that ends it."]],w:["Drift","Busy weeks","5 min"],f:"The map of the whole climb, from a blinking LED to a lab in Japan."},
- {k:"tracker",n:"Tracker",ty:"Progress",c:"var(--blue)",holo:1,art:"check",st:H=>["Items",ITEMS.filter(H.countable).length],
-  m:[["Mark it done",H=>ITEMS.filter(H.countable).filter(i=>H.st(i.id)===2).length,"Every project, milestone and deadline, with a status."],["Spaced review",H=>ITEMS.filter(i=>H.rv(i.id)>0).length,"Day 7 and Day 30 rebuilds, so nothing fades."]],w:["Skipped reviews","Forgetting","2 min/day"],f:"Fast learning sticks only when you pull it back out of memory."},
- {k:"daily",n:"Daily",ty:"Habit",c:"var(--good)",art:"cal",st:H=>["Streak",H.streak()+"d"],
-  m:[["Today",H=>H.todayPct()+"%","Blocks ticked against today's target."],["This week",H=>H.weekPct()+"%","Hours logged against the weekly plan."]],w:["Blank days","Drift","1 min/day"],f:"Tick the blocks you worked. The line on the graph paper never lies."},
- {k:"inbox",n:"Inbox",ty:"Signals",c:"var(--blue)",art:"mail",st:H=>["New",H.inbox()],
-  m:[["Pinned",H=>Object.keys(JSON.parse(localStorage.getItem(PROFILE.key+"-pins")||"{}")).length,"Links you pinned: a mail to answer, a post to read."],["Connected",H=>{try{const c=JSON.parse(localStorage.getItem(PROFILE.key+"-inbox")||"{}"); return ["gh","gm","rd"].filter(k=>c[k]&&c[k].token).length;}catch(e){return 0;}},"GitHub, Gmail and Reddit, only if you switch them on."]],w:["Notification noise","Missed mail","2 min/day"],f:"Only what you starred, pinned or were mentioned in. Nothing else gets through."},
- {k:"board",n:"Board",ty:"Flow",c:"var(--good)",art:"board",st:H=>["Active",ITEMS.filter(i=>H.st(i.id)===1).length],
-  m:[["Up next",H=>{const n=H.nextOpen(ITEMS.filter(H.countable)); return n?n.id:"—";},"The next card to pull, by due date."],["Finish first",H=>ITEMS.filter(i=>H.st(i.id)===2).length,"Done beats started. Keep the middle column short."]],w:["Too much at once","Overwhelm","1 min"],f:"Three columns, one rule: finish before you start."},
- {k:"plan",n:"Plan",ty:"Strategy",c:"var(--crit)",art:"plan",st:H=>["Months",H.monthsTo("2029-07-31")],
-  m:[["Weekly rhythm",H=>"15h","Four evenings, a deep Friday, a Saturday finish."],["Re-plan",H=>MAIN.length,"Checkpoints where you adjust the next phase only."]],w:["Exam weeks","Guesswork","10 min/mo"],f:"Schedule 80%, keep 20% for the weeks that go wrong."},
- {k:"learn",n:"Learn",ty:"Knowledge",c:"var(--accent)",art:"learn",st:H=>["Sources",RES.length],
-  m:[["Best pick",H=>RES.filter(r=>r.best).length,"The one to choose where free and paid overlap."],["Free first",H=>RES.filter(r=>r.cost==="Free").length,"Most of the best material costs nothing."]],w:["Tutorial hopping","Paid hype","3 h/wk"],f:"One good source, finished, beats five half-watched playlists."},
- {k:"books",n:"Books",ty:"Reading",c:"#d8a657",art:"books",st:H=>["Books",BOOKS.length],
-  m:[["Essentials",H=>BOOKS.filter(b=>b.ess).length,"The ones to own, with only the chapters you need."],["Finished",H=>BOOKS.filter(b=>H.st(b.id)===2).length,"Mark a book Done after its Day 30 review."]],w:["Cover to cover","Shallow notes","1 h/wk"],f:"Read the chapter the project needs, the week it needs it."},
- {k:"parts",n:"Parts",ty:"Hardware",c:"var(--blue)",holo:1,art:"chip",st:H=>["Owned",H.parts().inv.length],
-  m:[["Shopping list",H=>H.parts().buy.length,"Ranked by the month a project needs each part."],["Next buy",H=>{const b=H.sortedBuy()[0]; return b?H.fmtMon(b.by).slice(0,3):"—";},"Buy only when its month comes."]],w:["Impulse buys","Missing parts","5 min"],f:"Sixty-three parts in the drawer. The rest arrives just in time."},
- {k:"cred",n:"Credentials",ty:"Proof",c:"var(--good)",art:"medal",st:H=>["Exams",ITEMS.filter(i=>i.phase==="cred").length],
-  m:[["IELTS",H=>H.daysTo("2028-03-31"),"Days until the English score has to be in."],["Proctored",H=>ITEMS.filter(i=>i.phase==="cred"&&H.st(i.id)===2).length,"Only skill-evaluated certificates count here."]],w:["Completion certs","Doubt","Exam day"],f:"A short list on purpose: committees weigh research first."},
- {k:"skills",n:"Skills",ty:"Craft",c:"var(--crit)",art:"gear",st:H=>["Skills",SKILLS.length],
-  m:[["Just in time",H=>{const n=H.nextOpen(ITEMS.filter(i=>i.phase==="skill")); return n?n.id:"—";},"The next side skill, timed to the project that needs it."],["Domains",H=>DOMAINS.length,"Mechanical, electrical, design and business."]],w:["Learning too early","Bad builds","As needed"],f:"Heat, weight, airflow and colour, learned the week they matter."},
- {k:"community",n:"Community",ty:"Network",c:"var(--accent)",art:"nodes",st:H=>["Places",COMM.reduce((a,g)=>a+g.list.length,0)],
-  m:[["Ask well",H=>COMM.length,"Topic groups: forums, Reddit and Discord."],["Give back",H=>"1/wk","Answer one question a week once you can."]],w:["Lurking","Being stuck","15 min/wk"],f:"Somebody has already crashed the drone you're about to crash."},
- {k:"port",n:"Portfolio",ty:"Showcase",c:"var(--blue)",art:"window",st:H=>["Steps",ITEMS.filter(i=>i.phase==="port").length],
-  m:[["Ship it",H=>ITEMS.filter(i=>i.phase==="port"&&H.st(i.id)===2).length,"Repo, video, post and a CV line for every build."],["Next step",H=>{const n=H.nextOpen(ITEMS.filter(i=>i.phase==="port")); return n?n.id:"—";},"The next portfolio milestone due."]],w:["Private repos","Invisibility","30 min/build"],f:"Work nobody can see doesn't get you into a lab."},
- {k:"apply",n:"Apply",ty:"Launch",c:"#e7826b",holo:1,art:"plane",st:H=>["Days",H.daysTo("2028-04-15")],
-  m:[["MEXT",H=>H.daysTo("2028-04-15"),"Days to the embassy application window."],["Open Doors",H=>H.daysTo("2028-11-02"),"Days to Russia's olympiad portfolio stage."]],w:["Late documents","Rejection","Deadlines"],f:"Japan first, China and Russia in parallel. Every gate leads here."}
+/* ---------- the pages on the home screen: one live number (st), two more with a word on each (m), one line (f) ---------- */
+const BAYS=[
+ {k:"mission",n:"Mission",st:H=>["Days to graduation",H.daysTo("2029-07-31")],
+  m:[["Gates",H=>MAIN.length,"Seven phases, each closed by a test you pass or fail."],["Phase now",H=>H.curPhase().code.replace("PH ","P"),"The phase you're in and the gate that ends it."]],f:"The map of the whole climb, from a blinking LED to a lab in Japan."},
+ {k:"tracker",n:"Tracker",st:H=>["Items",ITEMS.filter(H.countable).length],
+  m:[["Done",H=>ITEMS.filter(H.countable).filter(i=>H.st(i.id)===2).length,"Every project, milestone and deadline, with a status."],["In review",H=>ITEMS.filter(i=>H.rv(i.id)>0).length,"Day 7 and Day 30 rebuilds, so nothing fades."]],f:"Fast learning sticks only when you pull it back out of memory."},
+ {k:"daily",n:"Daily",st:H=>["Streak",H.streak()+"d"],
+  m:[["Today",H=>H.todayPct()+"%","Blocks ticked against today's target."],["This week",H=>H.weekPct()+"%","Hours logged against the weekly plan."]],f:"Tick the blocks you worked. The line on the graph paper never lies."},
+ {k:"inbox",n:"Inbox",st:H=>["New",H.inbox()],
+  m:[["Pinned",H=>Object.keys(JSON.parse(localStorage.getItem(PROFILE.key+"-pins")||"{}")).length,"Links you pinned: a mail to answer, a post to read."],["Connected",H=>{try{const c=JSON.parse(localStorage.getItem(PROFILE.key+"-inbox")||"{}"); return ["gh","gm","rd"].filter(k=>c[k]&&c[k].token).length;}catch(e){return 0;}},"GitHub, Gmail and Reddit, only if you switch them on."]],f:"Only what you starred, pinned or were mentioned in. Nothing else gets through."},
+ {k:"board",n:"Board",st:H=>["Active",ITEMS.filter(i=>H.st(i.id)===1).length],
+  m:[["Up next",H=>{const n=H.nextOpen(ITEMS.filter(H.countable)); return n?n.id:"—";},"The next card to pull, by due date."],["Done",H=>ITEMS.filter(i=>H.st(i.id)===2).length,"Done beats started. Keep the middle column short."]],f:"Three columns, one rule: finish before you start."},
+ {k:"plan",n:"Plan",st:H=>["Months",H.monthsTo("2029-07-31")],
+  m:[["A week",H=>"15h","Four evenings, a deep Friday, a Saturday finish."],["Checkpoints",H=>MAIN.length,"Checkpoints where you adjust the next phase only."]],f:"Schedule 80%, keep 20% for the weeks that go wrong."},
+ {k:"learn",n:"Learn",st:H=>["Sources",RES.length],
+  m:[["Best picks",H=>RES.filter(r=>r.best).length,"The one to choose where free and paid overlap."],["Free",H=>RES.filter(r=>r.cost==="Free").length,"Most of the best material costs nothing."]],f:"One good source, finished, beats five half-watched playlists."},
+ {k:"books",n:"Books",st:H=>["Books",BOOKS.length],
+  m:[["Essentials",H=>BOOKS.filter(b=>b.ess).length,"The ones to own, with only the chapters you need."],["Finished",H=>BOOKS.filter(b=>H.st(b.id)===2).length,"Mark a book Done after its Day 30 review."]],f:"Read the chapter the project needs, the week it needs it."},
+ {k:"parts",n:"Parts",st:H=>["Owned",H.parts().inv.length],
+  m:[["To buy",H=>H.parts().buy.length,"Ranked by the month a project needs each part."],["Next buy",H=>{const b=H.sortedBuy()[0]; return b?H.fmtMon(b.by).slice(0,3):"—";},"Buy only when its month comes."]],f:"Sixty-three parts in the drawer. The rest arrives just in time."},
+ {k:"cred",n:"Credentials",st:H=>["Exams",ITEMS.filter(i=>i.phase==="cred").length],
+  m:[["Days to IELTS",H=>H.daysTo("2028-03-31"),"Days until the English score has to be in."],["Passed",H=>ITEMS.filter(i=>i.phase==="cred"&&H.st(i.id)===2).length,"Only skill-evaluated certificates count here."]],f:"A short list on purpose: committees weigh research first."},
+ {k:"skills",n:"Skills",st:H=>["Skills",SKILLS.length],
+  m:[["Up next",H=>{const n=H.nextOpen(ITEMS.filter(i=>i.phase==="skill")); return n?n.id:"—";},"The next side skill, timed to the project that needs it."],["Domains",H=>DOMAINS.length,"Mechanical, electrical, design and business."]],f:"Heat, weight, airflow and colour, learned the week they matter."},
+ {k:"community",n:"Community",st:H=>["Places",COMM.reduce((a,g)=>a+g.list.length,0)],
+  m:[["Topics",H=>COMM.length,"Topic groups: forums, Reddit and Discord."],["Answers",H=>"1/wk","Answer one question a week once you can."]],f:"Somebody has already crashed the drone you're about to crash."},
+ {k:"port",n:"Portfolio",st:H=>["Steps",ITEMS.filter(i=>i.phase==="port").length],
+  m:[["Shipped",H=>ITEMS.filter(i=>i.phase==="port"&&H.st(i.id)===2).length,"Repo, video, post and a CV line for every build."],["Next step",H=>{const n=H.nextOpen(ITEMS.filter(i=>i.phase==="port")); return n?n.id:"—";},"The next portfolio milestone due."]],f:"Work nobody can see doesn't get you into a lab."},
+ {k:"apply",n:"Apply",st:H=>["Days to MEXT",H.daysTo("2028-04-15")],
+  m:[["Days to Open Doors",H=>H.daysTo("2028-11-02"),"Days to Russia's olympiad portfolio stage."]],f:"Japan first, China and Russia in parallel. Every gate leads here."}
 ];
 
 
