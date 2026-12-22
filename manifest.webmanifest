@@ -1,0 +1,11 @@
+{
+  "name": "Rihito's Journal",
+  "short_name": "Journal",
+  "description": "A field log of robotics builds, with a tracker that works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0D1013",
+  "theme_color": "#0D1013",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
