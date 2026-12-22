@@ -363,7 +363,7 @@ pre.ask-tpl{white-space:pre-wrap}
 
 /* ---------- portfolio, apply ---------- */
 .chan{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:2px 32px;padding:20px 4px;background:none;border:0;border-bottom:1px solid var(--line)}
-.chan h3{font-size:1.3rem;grid-column:1;grid-row:1}
+.chan h2{font-size:1.3rem;grid-column:1;grid-row:1}
 .chan .k{grid-column:1;grid-row:2;color:var(--muted);font-size:.925rem;align-self:start}
 .chan ul{grid-column:2;grid-row:1/4;margin:0;padding-left:18px;max-width:75ch}.chan li{margin:4px 0}
 .chan .lks{grid-column:2}
@@ -373,7 +373,7 @@ pre.ask-tpl{white-space:pre-wrap}
 .cv b{display:block}
 .country{display:grid;grid-template-columns:12rem minmax(0,1.6fr) minmax(0,1fr);gap:8px 32px;padding:24px 4px;background:none;border:0;border-bottom:1px solid var(--line)}
 .country-grid{border-top:1px solid var(--line-strong)}
-.country h3{font-size:1.75rem}.country .role{color:var(--pc)}
+.country h2{font-size:1.75rem}.country .role{color:var(--pc)}
 .country ul{margin:0;padding-left:18px;grid-row:1/3;grid-column:2}.country li{margin:0 0 8px}
 .country .uni{grid-column:3;color:var(--muted);font-size:.95rem}.country .tags{grid-column:3;align-self:start}
 .timeline{padding:4px 0}

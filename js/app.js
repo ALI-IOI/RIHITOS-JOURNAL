@@ -410,14 +410,14 @@ function renderCred(){
 
 function renderPort(){
   const {links:CHL,channels:ch,readme:tpl,docs:cv}=PORT;
-  document.getElementById("port").innerHTML=`<div class="chan-grid">${ch.map(c=>`<article class="chan glass"><span class="k">${c.k}</span><h3>${c.h}</h3><ul>${c.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="lks">${(CHL[c.h]||[]).map(([t,u])=>`<a class="lk" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div><div class="cad">${esc(c.cad)}</div></article>`).join("")}</div>
+  document.getElementById("port").innerHTML=`<div class="chan-grid">${ch.map(c=>`<article class="chan glass"><span class="k">${c.k}</span><h2>${c.h}</h2><ul>${c.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="lks">${(CHL[c.h]||[]).map(([t,u])=>`<a class="lk" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div><div class="cad">${esc(c.cad)}</div></article>`).join("")}</div>
   <div class="sec-h"><h2>README template</h2><small>Copy into every project repo</small></div><pre class="tpl glass" tabindex="0">${esc(tpl)}</pre>
   <div class="sec-h"><h2>Application documents</h2><small>What turns the portfolio into an offer</small></div><div class="cv-grid">${cv.map(([a,b])=>`<div class="cv glass"><b>${a}</b><span>${esc(b)}</span></div>`).join("")}</div>`;
 }
 
 function renderApply(){
   const {countries:C,timeline:T}=APPLY;
-  document.getElementById("apply").innerHTML=`<div class="country-grid">${C.map(c=>`<article class="country glass ph-${esc(c.ph)}"><div class="flagline"><h3>${esc(c.n)}</h3><span class="role">${esc(c.role)}</span></div><ul>${c.li.map(x=>`<li>${safeHtml(x)}</li>`).join("")}</ul><div class="uni">${esc(c.uni)}</div><div class="tags">${c.links.map(([a,u])=>`<a class="tag" href="${safeUrl(u)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(a)}</a>`).join("")}</div></article>`).join("")}</div>
+  document.getElementById("apply").innerHTML=`<div class="country-grid">${C.map(c=>`<article class="country glass ph-${esc(c.ph)}"><div class="flagline"><h2>${esc(c.n)}</h2><span class="role">${esc(c.role)}</span></div><ul>${c.li.map(x=>`<li>${safeHtml(x)}</li>`).join("")}</ul><div class="uni">${esc(c.uni)}</div><div class="tags">${c.links.map(([a,u])=>`<a class="tag" href="${safeUrl(u)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(a)}</a>`).join("")}</div></article>`).join("")}</div>
   <div class="sec-h"><h2>Application timeline</h2><small>Diamond markers are hard deadlines</small></div>
   <div class="timeline glass">${T.map(([w,t,id,ph,h])=>`<div class="tl ph-${esc(ph)} ${h?"hard":""}" data-open="${esc(id)}" style="cursor:pointer"><span class="d">${esc(w)}</span><span class="m"></span><span class="t"><b>${esc(t)}</b><span>${esc(id)} · ${STATUS[st(id)]}</span></span></div>`).join("")}</div>`;
 }
