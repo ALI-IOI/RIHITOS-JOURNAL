@@ -2,3 +2,4 @@ dist/
 .DS_Store
 Thumbs.db
 *.backup.json
+scene/node_modules/

@@ -5,7 +5,7 @@ const PROFILE={
   name:"Rihito", first:"Rihito",
   title:"Rihito's Journal",
   titleWords:["RIHITO’S","JOURNAL"],
-  code:"FP29",                   // short code printed on the cards
+  code:"FP29",                   // short code for this journal
   currency:"৳",
   start:"2026-10-01", end:"2029-07-31",
   weekStart:1                    // 0 Sunday … 6 Saturday
@@ -18,7 +18,7 @@ const TEXT={
   kicker:"A field log of everything I build, from a blinking LED to <span>autonomous flight</span>",
   homeLine:"Every build, gate and test flight on the way from Dhaka to a research lab in Japan, logged in one place.",
   capLeft:"23.81°N 90.41°E · <b>Dhaka</b>", capRight:"CSE '29 · <b>Aerial robotics</b>",
-  heroName:'<span>Flight</span><span class="o">Path</span>',
+  heroName:'<span>Flight</span> <span class="o">Path</span>',
   lede:"From a blinking LED in Dhaka to autonomous drones and a research lab in Japan. Every build carries intention, data and a story you don't see in the code.",
   statement:"The 2026 Arduino Uno that started it all. <em>Seven phases, 15 hours a week, one record of things that fly.</em>",
   manifesto:"More than tutorials, more than parts, more than a degree. A public record of things that fly, measured, logged and shared, one gate at a time.",
@@ -37,7 +37,7 @@ const COUNTDOWNS=[
   {label:"Days to graduation",date:"2029-07-31"}
 ];
 
-/* ---------- the four nodes on the home stage: [label, phase key] ---------- */
+/* ---------- the four subsystems on the home screen: [label, phase key] ---------- */
 const LX=[["Arduino","p1"],["ESP32","p1b"],["ROS 2","p3"],["Drones","p4"]];
 
 /* ---------- daily tracker ---------- */
@@ -391,33 +391,58 @@ const PLAN=[
   p6:`<p>CSC and backup applications (Feb–Apr), thesis experiments and writing, then offer, visa and graduation.</p>`}[p.k]}))
 ];
 
-const COV=[["#0D1713","#E1C7A2"],["#4D7F7B","#F2EBE3"],["#986C41","#F7EFE4"],["#E1C7A2","#2a1f16"],["#4F5949","#F2EBE3"],["#5b2fa0","#efe6ff"],["#22508f","#e8f0ff"],["#9c2f2b","#fbe9e7"],["#2f6b45","#e7f5ec"]];
+// the covers in assets/covers.avif, in the sheet's order (tools/covers/ draws them): how the title starts, then the cloth, foil and text colours
+const COVERS=[
+ ["Make It Stick", "#D9D3C4", "#1B1F22", "#101417"],
+ ["Practical Electronics for Inventors", "#1F4A3C", "#E9B97C", "#FFFFFF"],
+ ["Making Embedded Systems", "#17343B", "#D8E6E8", "#FFFFFF"],
+ ["The Linux Command Line", "#20262C", "#FF9A4D", "#FFFFFF"],
+ ["Effective Modern C++", "#2C3E63", "#DDE6F2", "#FFFFFF"],
+ ["A Tour of C++", "#BFCDD3", "#17222B", "#101417"],
+ ["The Rust Programming Language", "#8A3A1E", "#F6D9B8", "#FFFFFF"],
+ ["A Concise Introduction to Robot Programming with ROS 2", "#E0701C", "#17191B", "#101417"],
+ ["Modern Robotics", "#1A1D20", "#F2EDE2", "#FFFFFF"],
+ ["Robotics, Vision and Control", "#4A2338", "#F0C9A0", "#FFFFFF"],
+ ["Feedback Systems", "#C9A24B", "#1D1A14", "#101417"],
+ ["Probabilistic Robotics", "#14283F", "#8FD0F0", "#FFFFFF"],
+ ["Planning Algorithms", "#D8D8D0", "#A3400F", "#101417"],
+ ["Small Unmanned Aircraft", "#8FB6C9", "#10202B", "#101417"],
+ ["Introduction to Flight", "#6E1F24", "#F1D7A6", "#FFFFFF"],
+ ["Multiple View Geometry", "#2B3A2C", "#DCE8C8", "#FFFFFF"],
+ ["State Estimation for Robotics", "#3A3F78", "#F0E4C8", "#FFFFFF"],
+ ["Mathematics for Machine Learning", "#E3DCCB", "#1F4E63", "#101417"],
+ ["Understanding Deep Learning", "#0F2E2C", "#7FE0C4", "#FFFFFF"],
+ ["The Craft of Research", "#B9552F", "#FBEBD2", "#FFFFFF"],
+ ["The Mom Test", "#E7C9B4", "#5A1F1A", "#101417"],
+ ["Traction", "#2A2A2C", "#F3B33D", "#FFFFFF"],
+ ["Genki", "#B5281F", "#F8EBDD", "#FFFFFF"]
+];
 const SHELVES=[["learn","Learn how to learn"],["elec","Electronics & firmware"],["code","Code"],["robo","Robotics core"],["flight","Flight"],["vision","Vision & estimation"],["research","Research & startup"],["lang","Japanese"]];
-const B=(id,sh,t,by,pub,cost,ess,when,why,read,url,c)=>({id,sh,t,by,pub,cost,ess:!!ess,when,why,read,url,c});
+const B=(id,sh,t,by,pub,cost,ess,when,why,read,url)=>({id,sh,t,by,pub,cost,ess:!!ess,when,why,read,url});
 const BOOKS=[
- B("BK1","learn","Make It Stick","Brown, Roediger & McDaniel","Harvard UP","Paid",1,"Now · Oct 2026","You learn fast and forget fast. This is the research behind the Day 7 and Day 30 reviews in this tracker: retrieval practice, spacing and interleaving. Read it first; it changes how you study everything after it.","Chapters 1–3 and 8. About 100 pages.","https://www.hup.harvard.edu/books/9780674729018",5),
- B("BK2","elec","Practical Electronics for Inventors","Scherz & Monk","McGraw Hill","Paid",1,"At your desk from Oct 2026","The reference for every component you wire. Better than searching forums part by part.","Don't read it cover to cover. Read the section for each new part before you wire it.","https://openlibrary.org/search?q=Practical+Electronics+for+Inventors",6),
- B("BK3","elec","Making Embedded Systems (2nd ed.)","Elecia White","O'Reilly · 2024","Paid",1,"Dec 2026 – Feb 2027 · PH 1b","Turns Arduino sketches into real firmware: architecture, state machines, interrupts, timing, power and debugging. This is the bridge to flight-controller code.","Read it all alongside the ESP32 phase, one chapter per week.","https://www.oreilly.com/library/view/making-embedded-systems/9781098151539/",0),
- B("BK4","code","The Linux Command Line","William Shotts","Free online","Free",0,"Mar 2027 · PH 2","A complete, free book on the shell, for the Raspberry Pi phase.","Parts 1 and 2. Skim the rest when you need it.","https://linuxcommand.org/tlcl.php",4),
- B("BK5","code","Effective Modern C++","Scott Meyers","O'Reilly · 2014","Paid",1,"Jun – Jul 2027 · before ROS 2","42 short items on move semantics, smart pointers, lambdas and auto, which is the C++ ROS 2 code is written in. Read it after learncpp.","Items 1–6, 18–22 (smart pointers), 23–30 (move semantics), 31–34 (lambdas).","https://www.oreilly.com/library/view/effective-modern-c/9781491908419/",7),
- B("BK6","code","A Tour of C++ (3rd ed.)","Bjarne Stroustrup","Addison-Wesley","Paid",0,"Jun 2027","A short overview of modern C++ from the language's creator. Optional if Meyers clicks.","All of it, quickly. About 300 pages.","https://www.stroustrup.com/tour3.html",3),
- B("BK7","code","The Rust Programming Language","Klabnik & Nichols","Free online","Free",0,"2028 · optional","The official Rust book, for your Rust goal. Rust is still niche in robotics, so read it after the core path.","Chapters 1–10, then 15–16 (smart pointers, concurrency).","https://doc.rust-lang.org/book/",2),
- B("BK8","robo","A Concise Introduction to Robot Programming with ROS 2","Francisco Martín Rico","CRC Press","Paid",1,"Jul – Sep 2027 · PH 3","The clearest ROS 2 book, by a long-time navigation contributor. It pairs with Articulated Robotics.","All of it, building each example as you go.","https://www.routledge.com/A-Concise-Introduction-to-Robot-Programming-with-ROS-2/Rico/p/book/9781032851488",1),
- B("BK9","robo","Modern Robotics","Lynch & Park","Free PDF + videos","Free",1,"Aug 2027 – 2028","Rigid-body motion and kinematics, the language every robotics paper uses.","Chapters 2–5 (configuration space, rigid-body motion, kinematics). Chapter 8 (dynamics) later.","https://hades.mech.northwestern.edu/index.php/Modern_Robotics",8),
- B("BK10","robo","Robotics, Vision and Control (3rd ed.)","Peter Corke","Springer · 2023","Paid",0,"Aug 2027 · optional","Every algorithm comes with runnable Python, from poses to visual servoing. The friendliest bridge between theory and code.","Chapters on poses, mobile robots and cameras, as you need them.","https://link.springer.com/book/10.1007/978-3-031-06469-2",6),
- B("BK11","robo","Feedback Systems (2nd ed.)","Åström & Murray","Free PDF","Free",1,"Nov 2026 onward · with E8","The textbook behind PID and state feedback. Drone control is built on it.","The PID, state-feedback and frequency-domain chapters. Use Brian Douglas's videos for intuition first.","https://fbswiki.org/",4),
- B("BK12","robo","Probabilistic Robotics","Thrun, Burgard & Fox","MIT Press","Paid",1,"Oct 2027 – 2028","The classic on Bayes filters, Kalman filters and SLAM. Pair it with Stachniss's lectures.","Chapters 2–3 (Bayes and Gaussian filters), 7 (localization), 10 (EKF SLAM).","https://robots.stanford.edu/probabilistic-robotics/",0),
- B("BK13","robo","Planning Algorithms","Steven LaValle","Free online","Free",0,"Sep 2028 · reference","The free reference for motion planning, if planning becomes part of your thesis.","Chapter 5 (sampling-based planning) only, unless your thesis needs more.","https://lavalle.pl/planning/",3),
- B("BK14","flight","Small Unmanned Aircraft: Theory and Practice","Beard & McLain","Princeton UP","Paid",1,"Feb – Jun 2028 · PH 4","Flight dynamics, sensors, state estimation and guidance in one book, written for the kind of drone you'll build.","Chapters 1–8 (frames to state estimation), then guidance as needed.","https://press.princeton.edu/books/hardcover/9780691149219/small-unmanned-aircraft",2),
- B("BK15","flight","Introduction to Flight","John D. Anderson","McGraw Hill","Paid",0,"Feb 2028 · aero side skill","Lift, drag and propellers, explained for engineers.","Chapters 2 and 4–5 (atmosphere, aerodynamics basics, airfoils).","https://openlibrary.org/search?q=Introduction+to+Flight+Anderson",6),
- B("BK16","vision","Multiple View Geometry in Computer Vision","Hartley & Zisserman","Cambridge UP","Paid",1,"Jul – Oct 2028 · PH 5","The geometry under visual odometry and SLAM. Use it as a reference, not a cover-to-cover read.","Chapter 6 (camera models), 9–12 (two-view geometry, triangulation), 18 (bundle adjustment).","https://www.robots.ox.ac.uk/~vgg/hzbook/",1),
- B("BK17","vision","State Estimation for Robotics (2nd ed.)","Timothy Barfoot","Cambridge UP · free PDF","Free",1,"Aug – Nov 2028 · PH 5","From Kalman filters to batch estimation on matrix Lie groups: the maths in modern VIO papers. The author shares the PDF.","Part I (estimation), then the 3D geometry and pose-estimation chapters.","https://asrl.utias.utoronto.ca/~tdb/bib/barfoot_ser24.pdf",5),
- B("BK18","vision","Mathematics for Machine Learning","Deisenroth, Faisal & Ong","Free PDF","Free",0,"Before CS231n · 2028","Fills gaps in linear algebra, calculus and probability before deep learning.","Only the chapters for gaps you find.","https://mml-book.github.io/",8),
- B("BK19","vision","Understanding Deep Learning","Simon Prince","MIT Press · free PDF","Free",0,"2028 · with CS231n","A clear, current deep-learning textbook with notebooks.","Chapters 1–10, then the transformer chapter.","https://udlbook.github.io/udlbook/",7),
- B("BK20","research","The Craft of Research","Booth, Colomb, Williams et al.","U. Chicago Press","Paid",1,"Jan 2028 · before the MEXT plan","How to turn a topic into a question, a claim and evidence. It shapes your MEXT research plan and thesis directly.","Parts I–III. About 150 pages.","https://openlibrary.org/search?q=The+Craft+of+Research+Booth",0),
- B("BK21","research","The Mom Test","Rob Fitzpatrick","Self-published","Paid",1,"Jan – Feb 2029 · before S1","How to interview users without getting lied to. Read it before your 20 startup interviews.","All of it. About 130 pages, one evening.","https://www.momtestbook.com/",3),
- B("BK22","research","Traction","Weinberg & Mares","Portfolio","Paid",0,"2029 · optional","19 ways to find customers, and how to test them cheaply.","The Bullseye framework chapters, then the channels that fit drones.","https://openlibrary.org/search?q=Traction+Weinberg+Mares",2),
- B("BK23","lang","Genki I & II (3rd ed.)","Banno et al.","Japan Times","Paid",1,"From now · JLPT plan","The standard beginner course, paired with its workbook and app. It takes you to about N4.","One lesson every 1–2 weeks, with Anki for vocabulary.","https://genki3.japantimes.co.jp/en/",7)
+ B("BK1","learn","Make It Stick","Brown, Roediger & McDaniel","Harvard UP","Paid",1,"Now · Oct 2026","You learn fast and forget fast. This is the research behind the Day 7 and Day 30 reviews in this tracker: retrieval practice, spacing and interleaving. Read it first; it changes how you study everything after it.","Chapters 1–3 and 8. About 100 pages.","https://www.hup.harvard.edu/books/9780674729018"),
+ B("BK2","elec","Practical Electronics for Inventors","Scherz & Monk","McGraw Hill","Paid",1,"At your desk from Oct 2026","The reference for every component you wire. Better than searching forums part by part.","Don't read it cover to cover. Read the section for each new part before you wire it.","https://openlibrary.org/search?q=Practical+Electronics+for+Inventors"),
+ B("BK3","elec","Making Embedded Systems (2nd ed.)","Elecia White","O'Reilly · 2024","Paid",1,"Dec 2026 – Feb 2027 · PH 1b","Turns Arduino sketches into real firmware: architecture, state machines, interrupts, timing, power and debugging. This is the bridge to flight-controller code.","Read it all alongside the ESP32 phase, one chapter per week.","https://www.oreilly.com/library/view/making-embedded-systems/9781098151539/"),
+ B("BK4","code","The Linux Command Line","William Shotts","Free online","Free",0,"Mar 2027 · PH 2","A complete, free book on the shell, for the Raspberry Pi phase.","Parts 1 and 2. Skim the rest when you need it.","https://linuxcommand.org/tlcl.php"),
+ B("BK5","code","Effective Modern C++","Scott Meyers","O'Reilly · 2014","Paid",1,"Jun – Jul 2027 · before ROS 2","42 short items on move semantics, smart pointers, lambdas and auto, which is the C++ ROS 2 code is written in. Read it after learncpp.","Items 1–6, 18–22 (smart pointers), 23–30 (move semantics), 31–34 (lambdas).","https://www.oreilly.com/library/view/effective-modern-c/9781491908419/"),
+ B("BK6","code","A Tour of C++ (3rd ed.)","Bjarne Stroustrup","Addison-Wesley","Paid",0,"Jun 2027","A short overview of modern C++ from the language's creator. Optional if Meyers clicks.","All of it, quickly. About 300 pages.","https://www.stroustrup.com/tour3.html"),
+ B("BK7","code","The Rust Programming Language","Klabnik & Nichols","Free online","Free",0,"2028 · optional","The official Rust book, for your Rust goal. Rust is still niche in robotics, so read it after the core path.","Chapters 1–10, then 15–16 (smart pointers, concurrency).","https://doc.rust-lang.org/book/"),
+ B("BK8","robo","A Concise Introduction to Robot Programming with ROS 2","Francisco Martín Rico","CRC Press","Paid",1,"Jul – Sep 2027 · PH 3","The clearest ROS 2 book, by a long-time navigation contributor. It pairs with Articulated Robotics.","All of it, building each example as you go.","https://www.routledge.com/A-Concise-Introduction-to-Robot-Programming-with-ROS-2/Rico/p/book/9781032851488"),
+ B("BK9","robo","Modern Robotics","Lynch & Park","Free PDF + videos","Free",1,"Aug 2027 – 2028","Rigid-body motion and kinematics, the language every robotics paper uses.","Chapters 2–5 (configuration space, rigid-body motion, kinematics). Chapter 8 (dynamics) later.","https://hades.mech.northwestern.edu/index.php/Modern_Robotics"),
+ B("BK10","robo","Robotics, Vision and Control (3rd ed.)","Peter Corke","Springer · 2023","Paid",0,"Aug 2027 · optional","Every algorithm comes with runnable Python, from poses to visual servoing. The friendliest bridge between theory and code.","Chapters on poses, mobile robots and cameras, as you need them.","https://link.springer.com/book/10.1007/978-3-031-06469-2"),
+ B("BK11","robo","Feedback Systems (2nd ed.)","Åström & Murray","Free PDF","Free",1,"Nov 2026 onward · with E8","The textbook behind PID and state feedback. Drone control is built on it.","The PID, state-feedback and frequency-domain chapters. Use Brian Douglas's videos for intuition first.","https://fbswiki.org/"),
+ B("BK12","robo","Probabilistic Robotics","Thrun, Burgard & Fox","MIT Press","Paid",1,"Oct 2027 – 2028","The classic on Bayes filters, Kalman filters and SLAM. Pair it with Stachniss's lectures.","Chapters 2–3 (Bayes and Gaussian filters), 7 (localization), 10 (EKF SLAM).","https://robots.stanford.edu/probabilistic-robotics/"),
+ B("BK13","robo","Planning Algorithms","Steven LaValle","Free online","Free",0,"Sep 2028 · reference","The free reference for motion planning, if planning becomes part of your thesis.","Chapter 5 (sampling-based planning) only, unless your thesis needs more.","https://lavalle.pl/planning/"),
+ B("BK14","flight","Small Unmanned Aircraft: Theory and Practice","Beard & McLain","Princeton UP","Paid",1,"Feb – Jun 2028 · PH 4","Flight dynamics, sensors, state estimation and guidance in one book, written for the kind of drone you'll build.","Chapters 1–8 (frames to state estimation), then guidance as needed.","https://press.princeton.edu/books/hardcover/9780691149219/small-unmanned-aircraft"),
+ B("BK15","flight","Introduction to Flight","John D. Anderson","McGraw Hill","Paid",0,"Feb 2028 · aero side skill","Lift, drag and propellers, explained for engineers.","Chapters 2 and 4–5 (atmosphere, aerodynamics basics, airfoils).","https://openlibrary.org/search?q=Introduction+to+Flight+Anderson"),
+ B("BK16","vision","Multiple View Geometry in Computer Vision","Hartley & Zisserman","Cambridge UP","Paid",1,"Jul – Oct 2028 · PH 5","The geometry under visual odometry and SLAM. Use it as a reference, not a cover-to-cover read.","Chapter 6 (camera models), 9–12 (two-view geometry, triangulation), 18 (bundle adjustment).","https://www.robots.ox.ac.uk/~vgg/hzbook/"),
+ B("BK17","vision","State Estimation for Robotics (2nd ed.)","Timothy Barfoot","Cambridge UP · free PDF","Free",1,"Aug – Nov 2028 · PH 5","From Kalman filters to batch estimation on matrix Lie groups: the maths in modern VIO papers. The author shares the PDF.","Part I (estimation), then the 3D geometry and pose-estimation chapters.","https://asrl.utias.utoronto.ca/~tdb/bib/barfoot_ser24.pdf"),
+ B("BK18","vision","Mathematics for Machine Learning","Deisenroth, Faisal & Ong","Free PDF","Free",0,"Before CS231n · 2028","Fills gaps in linear algebra, calculus and probability before deep learning.","Only the chapters for gaps you find.","https://mml-book.github.io/"),
+ B("BK19","vision","Understanding Deep Learning","Simon Prince","MIT Press · free PDF","Free",0,"2028 · with CS231n","A clear, current deep-learning textbook with notebooks.","Chapters 1–10, then the transformer chapter.","https://udlbook.github.io/udlbook/"),
+ B("BK20","research","The Craft of Research","Booth, Colomb, Williams et al.","U. Chicago Press","Paid",1,"Jan 2028 · before the MEXT plan","How to turn a topic into a question, a claim and evidence. It shapes your MEXT research plan and thesis directly.","Parts I–III. About 150 pages.","https://openlibrary.org/search?q=The+Craft+of+Research+Booth"),
+ B("BK21","research","The Mom Test","Rob Fitzpatrick","Self-published","Paid",1,"Jan – Feb 2029 · before S1","How to interview users without getting lied to. Read it before your 20 startup interviews.","All of it. About 130 pages, one evening.","https://www.momtestbook.com/"),
+ B("BK22","research","Traction","Weinberg & Mares","Portfolio","Paid",0,"2029 · optional","19 ways to find customers, and how to test them cheaply.","The Bullseye framework chapters, then the channels that fit drones.","https://openlibrary.org/search?q=Traction+Weinberg+Mares"),
+ B("BK23","lang","Genki I & II (3rd ed.)","Banno et al.","Japan Times","Paid",1,"From now · JLPT plan","The standard beginner course, paired with its workbook and app. It takes you to about N4.","One lesson every 1–2 weeks, with Anki for vocabulary.","https://genki3.japantimes.co.jp/en/")
 ];
 
 const PCATS=["Boards","Sensors","Displays","Storage","Motors & drivers","Logic ICs & semiconductors","Input & sound","Power","Passives & prototyping","Tools","Drone & flight","Computers & cameras","Other"];
@@ -466,35 +491,36 @@ const BUY0=[
  ["Jetson Orin Nano Super (optional)",1,"X2, X3","2028-08",55000,65000,"$399 after NVIDIA's July 2026 price rise; borrow first","Computers & cameras"]
 ];
 
-const DECK=[
- {k:"mission",n:"Mission",ty:"Overview",c:"var(--accent)",holo:1,art:"drone",st:H=>["Days left",H.daysTo("2029-07-31")],
-  m:[["Gate check",H=>MAIN.length,"Seven phases, each closed by a test you pass or fail."],["Now playing",H=>H.curPhase().code.replace("PH ","P"),"The phase you're in and the gate that ends it."]],w:["Drift","Busy weeks","5 min"],f:"The map of the whole climb, from a blinking LED to a lab in Japan."},
- {k:"tracker",n:"Tracker",ty:"Progress",c:"var(--blue)",holo:1,art:"check",st:H=>["Items",ITEMS.filter(H.countable).length],
-  m:[["Mark it done",H=>ITEMS.filter(H.countable).filter(i=>H.st(i.id)===2).length,"Every project, milestone and deadline, with a status."],["Spaced review",H=>ITEMS.filter(i=>H.rv(i.id)>0).length,"Day 7 and Day 30 rebuilds, so nothing fades."]],w:["Skipped reviews","Forgetting","2 min/day"],f:"Fast learning sticks only when you pull it back out of memory."},
- {k:"daily",n:"Daily",ty:"Habit",c:"var(--good)",art:"cal",st:H=>["Streak",H.streak()+"d"],
-  m:[["Today",H=>H.todayPct()+"%","Blocks ticked against today's target."],["This week",H=>H.weekPct()+"%","Hours logged against the weekly plan."]],w:["Blank days","Drift","1 min/day"],f:"Tick the blocks you worked. The line on the graph paper never lies."},
- {k:"inbox",n:"Inbox",ty:"Signals",c:"var(--blue)",art:"mail",st:H=>["New",H.inbox()],
-  m:[["Pinned",H=>Object.keys(JSON.parse(localStorage.getItem(PROFILE.key+"-pins")||"{}")).length,"Links you pinned: a mail to answer, a post to read."],["Connected",H=>{try{const c=JSON.parse(localStorage.getItem(PROFILE.key+"-inbox")||"{}"); return ["gh","gm","rd"].filter(k=>c[k]&&c[k].token).length;}catch(e){return 0;}},"GitHub, Gmail and Reddit, only if you switch them on."]],w:["Notification noise","Missed mail","2 min/day"],f:"Only what you starred, pinned or were mentioned in. Nothing else gets through."},
- {k:"board",n:"Board",ty:"Flow",c:"var(--good)",art:"board",st:H=>["Active",ITEMS.filter(i=>H.st(i.id)===1).length],
-  m:[["Up next",H=>{const n=H.nextOpen(ITEMS.filter(H.countable)); return n?n.id:"—";},"The next card to pull, by due date."],["Finish first",H=>ITEMS.filter(i=>H.st(i.id)===2).length,"Done beats started. Keep the middle column short."]],w:["Too much at once","Overwhelm","1 min"],f:"Three columns, one rule: finish before you start."},
- {k:"plan",n:"Plan",ty:"Strategy",c:"var(--crit)",art:"plan",st:H=>["Months",H.monthsTo("2029-07-31")],
-  m:[["Weekly rhythm",H=>"15h","Four evenings, a deep Friday, a Saturday finish."],["Re-plan",H=>MAIN.length,"Checkpoints where you adjust the next phase only."]],w:["Exam weeks","Guesswork","10 min/mo"],f:"Schedule 80%, keep 20% for the weeks that go wrong."},
- {k:"learn",n:"Learn",ty:"Knowledge",c:"var(--accent)",art:"learn",st:H=>["Sources",RES.length],
-  m:[["Best pick",H=>RES.filter(r=>r.best).length,"The one to choose where free and paid overlap."],["Free first",H=>RES.filter(r=>r.cost==="Free").length,"Most of the best material costs nothing."]],w:["Tutorial hopping","Paid hype","3 h/wk"],f:"One good source, finished, beats five half-watched playlists."},
- {k:"books",n:"Books",ty:"Reading",c:"#d8a657",art:"books",st:H=>["Books",BOOKS.length],
-  m:[["Essentials",H=>BOOKS.filter(b=>b.ess).length,"The ones to own, with only the chapters you need."],["Finished",H=>BOOKS.filter(b=>H.st(b.id)===2).length,"Mark a book Done after its Day 30 review."]],w:["Cover to cover","Shallow notes","1 h/wk"],f:"Read the chapter the project needs, the week it needs it."},
- {k:"parts",n:"Parts",ty:"Hardware",c:"var(--blue)",holo:1,art:"chip",st:H=>["Owned",H.parts().inv.length],
-  m:[["Shopping list",H=>H.parts().buy.length,"Ranked by the month a project needs each part."],["Next buy",H=>{const b=H.sortedBuy()[0]; return b?H.fmtMon(b.by).slice(0,3):"—";},"Buy only when its month comes."]],w:["Impulse buys","Missing parts","5 min"],f:"Sixty-three parts in the drawer. The rest arrives just in time."},
- {k:"cred",n:"Credentials",ty:"Proof",c:"var(--good)",art:"medal",st:H=>["Exams",ITEMS.filter(i=>i.phase==="cred").length],
-  m:[["IELTS",H=>H.daysTo("2028-03-31"),"Days until the English score has to be in."],["Proctored",H=>ITEMS.filter(i=>i.phase==="cred"&&H.st(i.id)===2).length,"Only skill-evaluated certificates count here."]],w:["Completion certs","Doubt","Exam day"],f:"A short list on purpose: committees weigh research first."},
- {k:"skills",n:"Skills",ty:"Craft",c:"var(--crit)",art:"gear",st:H=>["Skills",SKILLS.length],
-  m:[["Just in time",H=>{const n=H.nextOpen(ITEMS.filter(i=>i.phase==="skill")); return n?n.id:"—";},"The next side skill, timed to the project that needs it."],["Domains",H=>DOMAINS.length,"Mechanical, electrical, design and business."]],w:["Learning too early","Bad builds","As needed"],f:"Heat, weight, airflow and colour, learned the week they matter."},
- {k:"community",n:"Community",ty:"Network",c:"var(--accent)",art:"nodes",st:H=>["Places",COMM.reduce((a,g)=>a+g.list.length,0)],
-  m:[["Ask well",H=>COMM.length,"Topic groups: forums, Reddit and Discord."],["Give back",H=>"1/wk","Answer one question a week once you can."]],w:["Lurking","Being stuck","15 min/wk"],f:"Somebody has already crashed the drone you're about to crash."},
- {k:"port",n:"Portfolio",ty:"Showcase",c:"var(--blue)",art:"window",st:H=>["Steps",ITEMS.filter(i=>i.phase==="port").length],
-  m:[["Ship it",H=>ITEMS.filter(i=>i.phase==="port"&&H.st(i.id)===2).length,"Repo, video, post and a CV line for every build."],["Next step",H=>{const n=H.nextOpen(ITEMS.filter(i=>i.phase==="port")); return n?n.id:"—";},"The next portfolio milestone due."]],w:["Private repos","Invisibility","30 min/build"],f:"Work nobody can see doesn't get you into a lab."},
- {k:"apply",n:"Apply",ty:"Launch",c:"#e7826b",holo:1,art:"plane",st:H=>["Days",H.daysTo("2028-04-15")],
-  m:[["MEXT",H=>H.daysTo("2028-04-15"),"Days to the embassy application window."],["Open Doors",H=>H.daysTo("2028-11-02"),"Days to Russia's olympiad portfolio stage."]],w:["Late documents","Rejection","Deadlines"],f:"Japan first, China and Russia in parallel. Every gate leads here."}
+/* ---------- the pages on the home screen: one live number (st), two more with a word on each (m), one line (f) ---------- */
+const BAYS=[
+ {k:"mission",n:"Mission",st:H=>["Days to graduation",H.daysTo("2029-07-31")],
+  m:[["Gates",H=>MAIN.length,"Seven phases, each closed by a test you pass or fail."],["Phase now",H=>H.curPhase().code.replace("PH ","P"),"The phase you're in and the gate that ends it."]],f:"The map of the whole climb, from a blinking LED to a lab in Japan."},
+ {k:"tracker",n:"Tracker",st:H=>["Items",ITEMS.filter(H.countable).length],
+  m:[["Done",H=>ITEMS.filter(H.countable).filter(i=>H.st(i.id)===2).length,"Every project, milestone and deadline, with a status."],["In review",H=>ITEMS.filter(i=>H.rv(i.id)>0).length,"Day 7 and Day 30 rebuilds, so nothing fades."]],f:"Fast learning sticks only when you pull it back out of memory."},
+ {k:"daily",n:"Daily",st:H=>["Streak",H.streak()+"d"],
+  m:[["Today",H=>H.todayPct()+"%","Blocks ticked against today's target."],["This week",H=>H.weekPct()+"%","Hours logged against the weekly plan."]],f:"Tick the blocks you worked. The line on the graph paper never lies."},
+ {k:"inbox",n:"Inbox",st:H=>["New",H.inbox()],
+  m:[["Pinned",H=>Object.keys(JSON.parse(localStorage.getItem(PROFILE.key+"-pins")||"{}")).length,"Links you pinned: a mail to answer, a post to read."],["Connected",H=>{try{const c=JSON.parse(localStorage.getItem(PROFILE.key+"-inbox")||"{}"); return ["gh","gm","rd"].filter(k=>c[k]&&c[k].token).length;}catch(e){return 0;}},"GitHub, Gmail and Reddit, only if you switch them on."]],f:"Only what you starred, pinned or were mentioned in. Nothing else gets through."},
+ {k:"board",n:"Board",st:H=>["Active",ITEMS.filter(i=>H.st(i.id)===1).length],
+  m:[["Up next",H=>{const n=H.nextOpen(ITEMS.filter(H.countable)); return n?n.id:"—";},"The next card to pull, by due date."],["Done",H=>ITEMS.filter(i=>H.st(i.id)===2).length,"Done beats started. Keep the middle column short."]],f:"Three columns, one rule: finish before you start."},
+ {k:"plan",n:"Plan",st:H=>["Months",H.monthsTo("2029-07-31")],
+  m:[["A week",H=>"15h","Four evenings, a deep Friday, a Saturday finish."],["Checkpoints",H=>MAIN.length,"Checkpoints where you adjust the next phase only."]],f:"Schedule 80%, keep 20% for the weeks that go wrong."},
+ {k:"learn",n:"Learn",st:H=>["Sources",RES.length],
+  m:[["Best picks",H=>RES.filter(r=>r.best).length,"The one to choose where free and paid overlap."],["Free",H=>RES.filter(r=>r.cost==="Free").length,"Most of the best material costs nothing."]],f:"One good source, finished, beats five half-watched playlists."},
+ {k:"books",n:"Books",st:H=>["Books",BOOKS.length],
+  m:[["Essentials",H=>BOOKS.filter(b=>b.ess).length,"The ones to own, with only the chapters you need."],["Finished",H=>BOOKS.filter(b=>H.st(b.id)===2).length,"Mark a book Done after its Day 30 review."]],f:"Read the chapter the project needs, the week it needs it."},
+ {k:"parts",n:"Parts",st:H=>["Owned",H.parts().inv.length],
+  m:[["To buy",H=>H.parts().buy.length,"Ranked by the month a project needs each part."],["Next buy",H=>{const b=H.sortedBuy()[0]; return b?H.fmtMon(b.by).slice(0,3):"—";},"Buy only when its month comes."]],f:"Sixty-three parts in the drawer. The rest arrives just in time."},
+ {k:"cred",n:"Credentials",st:H=>["Exams",ITEMS.filter(i=>i.phase==="cred").length],
+  m:[["Days to IELTS",H=>H.daysTo("2028-03-31"),"Days until the English score has to be in."],["Passed",H=>ITEMS.filter(i=>i.phase==="cred"&&H.st(i.id)===2).length,"Only skill-evaluated certificates count here."]],f:"A short list on purpose: committees weigh research first."},
+ {k:"skills",n:"Skills",st:H=>["Skills",SKILLS.length],
+  m:[["Up next",H=>{const n=H.nextOpen(ITEMS.filter(i=>i.phase==="skill")); return n?n.id:"—";},"The next side skill, timed to the project that needs it."],["Domains",H=>DOMAINS.length,"Mechanical, electrical, design and business."]],f:"Heat, weight, airflow and colour, learned the week they matter."},
+ {k:"community",n:"Community",st:H=>["Places",COMM.reduce((a,g)=>a+g.list.length,0)],
+  m:[["Topics",H=>COMM.length,"Topic groups: forums, Reddit and Discord."],["Answers",H=>"1/wk","Answer one question a week once you can."]],f:"Somebody has already crashed the drone you're about to crash."},
+ {k:"port",n:"Portfolio",st:H=>["Steps",ITEMS.filter(i=>i.phase==="port").length],
+  m:[["Shipped",H=>ITEMS.filter(i=>i.phase==="port"&&H.st(i.id)===2).length,"Repo, video, post and a CV line for every build."],["Next step",H=>{const n=H.nextOpen(ITEMS.filter(i=>i.phase==="port")); return n?n.id:"—";},"The next portfolio milestone due."]],f:"Work nobody can see doesn't get you into a lab."},
+ {k:"apply",n:"Apply",st:H=>["Days to MEXT",H.daysTo("2028-04-15")],
+  m:[["Days to Open Doors",H=>H.daysTo("2028-11-02"),"Days to Russia's olympiad portfolio stage."]],f:"Japan first, China and Russia in parallel. Every gate leads here."}
 ];
 
 

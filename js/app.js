@@ -7,12 +7,10 @@ document.documentElement.classList.toggle("touch",TOUCH); document.documentEleme
 const PH=Object.fromEntries(PHASES.map(p=>[p.k,p]));
 const BY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 
-
-
 function renderSkills(){
   const proto=[["Stuck 30–45 min?","Check the official docs and search the forum archive first; most questions were asked before."],["Then ask","Use the question template on the Community page, in the one community that fits."],["Learn just enough","Finish the project; note what you skipped in the README's Lessons section."],["Make it stick","Write 3 Anki cards and set the K item to Done in the tracker."]];
   document.getElementById("skills").innerHTML=`<div class="proto">${proto.map(([a,b])=>`<div class="glass"><b>${a}</b><span>${b}</span></div>`).join("")}</div>`+
-  DOMAINS.map(dm=>`<div class="dom ph-${esc(dm.k)}"><h2>${esc(dm.name)}</h2><p>${esc(dm.lead)}</p><div class="sk-grid">${SKILLS.filter(s=>s.d===dm.k).map(s=>`<article class="sk glass ph-${esc(dm.k)}"><div class="top-line"><span class="kid">${esc(s.id)}</span>${pillSelect("s",s.id,st(s.id))}</div><h3>${esc(s.t)}</h3><div class="trig"><b>Learn when</b>${esc(s.when)}. ${esc(s.why)}</div><ul>${s.learn.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="links">${s.res.map(r=>`<a href="${safeUrl(r.u)}" target="_blank" rel="noopener">${r.best?'<span class="tag best">★</span>':""}<span class="tag ${r.c==="Free"?"free":"paid"}">${r.c}</span><span class="t">${esc(r.t)} ↗</span></a>`).join("")}</div><div class="ask"><b>Ask at</b>${esc(s.ask)}</div></article>`).join("")}</div></div>`).join("");
+  DOMAINS.map(dm=>`<div class="dom ph-${esc(dm.k)}"><h2>${esc(dm.name)}</h2><p>${esc(dm.lead)}</p><div class="sk-grid">${SKILLS.filter(s=>s.d===dm.k).map(s=>`<article class="sk glass ph-${esc(dm.k)}"><div class="top-line"><span class="kid">${esc(s.id)}</span>${pillSelect("s",s.id,st(s.id))}</div><h3>${esc(s.t)}</h3><div class="trig"><b>Learn when</b>${esc(s.when)}. ${esc(s.why)}</div><ul>${s.learn.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="links">${s.res.map(r=>`<a href="${safeUrl(r.u)}" target="_blank" rel="noopener">${r.best?'<span class="tag best">★</span>':""}<span class="tag ${r.c==="Free"?"free":"paid"}">${r.c}</span><span class="t">${esc(r.t)}</span></a>`).join("")}</div><div class="ask"><b>Ask at</b>${esc(s.ask)}</div></article>`).join("")}</div></div>`).join("");
 }
 function renderCommunity(){
   const tpl=`Title: [What you're doing] fails with [symptom] on [hardware/software + version]
@@ -25,15 +23,14 @@ What I tried: each attempt and what changed.
 Logs: attach the flight log / terminal output / scope capture.`;
   const rules=[["Search first","Search the forum and docs; link what you found so people see you tried."],["One problem per post","Small, specific questions get answered within hours; vague ones get ignored."],["Close the loop","Post the fix when you find it, and mark the answer. People remember who does."],["Give back","Answer beginner questions in your strongest area. It cements your own learning and builds a public reputation."]];
   document.getElementById("community").innerHTML=`<div class="sec-h" style="margin-top:20px"><h2>How to ask so experts answer</h2><small>Works on every forum, Reddit and Discord</small></div>
-  <div class="cols"><pre class="ask-tpl glass">${esc(tpl)}</pre><div class="proto" style="margin:0">${rules.map(([a,b])=>`<div class="glass"><b>${a}</b><span>${b}</span></div>`).join("")}</div></div>
-  ${COMM.map(g=>`<div class="dom ph-${esc(g.ph)}"><h2>${esc(g.k)}</h2><div class="cm-grid">${g.list.map(([n,p,u,f])=>`<a class="cm glass ph-${esc(g.ph)}" href="${safeUrl(u)}" target="_blank" rel="noopener"><span class="pf">${esc(p)}</span><span class="nm">${esc(n)} ↗</span><span class="fo">${esc(f)}</span></a>`).join("")}</div></div>`).join("")}
+  <div class="cols"><pre class="ask-tpl glass" tabindex="0">${esc(tpl)}</pre><div class="proto" style="margin:0">${rules.map(([a,b])=>`<div class="glass"><b>${a}</b><span>${b}</span></div>`).join("")}</div></div>
+  ${COMM.map(g=>`<div class="dom ph-${esc(g.ph)}"><h2>${esc(g.k)}</h2><div class="cm-grid">${g.list.map(([n,p,u,f])=>`<a class="cm glass ph-${esc(g.ph)}" href="${safeUrl(u)}" target="_blank" rel="noopener"><span class="pf">${esc(p)}</span><span class="nm">${esc(n)}</span><span class="fo">${esc(f)}</span></a>`).join("")}</div></div>`).join("")}
   ${TEXT.communityNote?`<div class="note glass">${safeHtml(TEXT.communityNote)}</div>`:""}`;
 }
 
-
 /* ---------- learning links per item ---------- */
 const linksOf=id=>LINKS[id]||(BY[id]&&BY[id].links)||[];
-const linkList=(id,cls="lk")=>linksOf(id).map(([t,u])=>`<a class="${cls}" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("");
+const linkList=(id,cls="lk")=>linksOf(id).map(([t,u])=>`<a class="${cls}" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("");
 
 let prog={}, store=null, canWrite=true, mode="local";
 const st=id=>prog[id]?.status??0, rv=id=>prog[id]?.review??0;
@@ -64,54 +61,61 @@ let scene={};
 const VIEWS=[["home","Home"],["mission","Mission"],["tracker","Tracker"],["daily","Daily"],["inbox","Inbox"],["board","Board"],["plan","Plan"],["learn","Learn"],["books","Books"],["parts","Parts"],["cred","Credentials"],["skills","Skills"],["community","Community"],["port","Portfolio"],["apply","Apply"],["console","Console"]];
 if(typeof WIZARD!=="undefined") VIEWS.splice(1,0,["start","Start"]);
 const nav=document.getElementById("nav"), onav=document.getElementById("overlay-nav"), overlay=document.getElementById("overlay");
-nav.innerHTML=VIEWS.map(([k,n])=>`<button class="tab" role="tab" id="tab-${k}" data-view="${k}" aria-selected="false">${n}</button>`).join("");
-const NAVG=[["Start here",["home","start","mission"]],["Plan",["plan","tracker","board"]],["Do",["daily","inbox","parts"]],["Learn",["learn","books","skills","community","cred"]],["Grow",["port","apply"]],["Settings",["console"]]];
-const NAVD={home:"The card deck: every page at a glance",start:"Answer 7 questions and the journal rebuilds around you",mission:"The whole roadmap on one page: phases, countdowns, deadlines",plan:"How the hours work, and each phase explained",tracker:"Every project and milestone with its status and notes",board:"The same items as cards: to do, doing, done",daily:"Tick the time blocks you worked; see your % per day",inbox:"Pinned links, plus mail and notifications if you connect them",parts:"What you own and what to buy, in the order you need it",learn:"Courses and docs for each stage, free first",books:"Books worth reading, with the chapters you need",skills:"Side skills learned just before the project needs them",community:"Forums and groups where experts answer questions",cred:"Certificates that test real skill, and when to take them",port:"Turn each project into a repo, video and CV line",apply:"Grad school, jobs or your own product: routes and dates",console:"Edit your profile, dates, items, sync and backups"};
+// the pages, by what you are doing when you need them
+const NAVG=[["Fly","Run the plan, day by day.",["mission","tracker","board","daily","inbox"]],["Build","What to make, with which parts.",["plan","parts","skills"]],["Learn","Where to study, and who to ask.",["learn","books","community"]],["Launch","Turn the work into a place.",["cred","port","apply"]],["System","Make this journal yours.",["start","console"]]];
+const NAVD={home:"The live screen and every page at a glance",start:"Answer 7 questions and the journal rebuilds around you",mission:"The whole roadmap on one page: phases, countdowns, deadlines",plan:"How the hours work, and each phase explained",tracker:"Every project and milestone with its status and notes",board:"The same items as cards: to do, doing, done",daily:"Tick the time blocks you worked; see your % per day",inbox:"Pinned links, plus mail and notifications if you connect them",parts:"What you own and what to buy, in the order you need it",learn:"Courses and docs for each stage, free first",books:"Books worth reading, with the chapters you need",skills:"Side skills learned just before the project needs them",community:"Forums and groups where experts answer questions",cred:"Certificates that test real skill, and when to take them",port:"Turn each project into a repo, video and CV line",apply:"Grad school, jobs or your own product: routes and dates",console:"Edit your profile, dates, items, sync and backups"};
 const VNAME=Object.fromEntries(VIEWS);
-onav.innerHTML=NAVG.map(([g,ks])=>{const items=ks.filter(k=>VNAME[k]); return items.length?`<div class="onav-g"><div class="onav-h">${g}</div>${items.map(k=>`<button data-view="${k}"><b>${VNAME[k]}</b><small>${NAVD[k]||""}</small></button>`).join("")}</div>`:"";}).join("");
+const groupOf=v=>NAVG.find(g=>g[2].includes(v)), lastIn={}, sub=document.getElementById("sub");
+NAVG.forEach(g=>{g[2]=g[2].filter(k=>VNAME[k]);});
+nav.innerHTML=NAVG.map(([g,,ks])=>`<button type="button" data-group="${g}" aria-current="false">${g}</button>`).join("");
+onav.innerHTML=`<div class="onav-g"><button type="button" data-view="home"><b>Home</b><small>${NAVD.home}</small></button></div>`+NAVG.map(([g,,ks])=>`<div class="onav-g"><div class="onav-h">${g}</div>${ks.map(k=>`<button type="button" data-view="${k}"><b>${VNAME[k]}</b><small>${NAVD[k]||""}</small></button>`).join("")}</div>`).join("");
+function paintNav(v){
+  const g=groupOf(v); if(g) lastIn[g[0]]=v;
+  nav.querySelectorAll("button").forEach(b=>b.setAttribute("aria-current",!!g&&b.dataset.group===g[0]));
+  sub.hidden=!g; sub.innerHTML=g?g[2].map(k=>`<button type="button" data-go="${k}" aria-current="${k===v}">${VNAME[k]}</button>`).join(""):"";
+  const on=sub.querySelector('[aria-current="true"]'); if(on) sub.scrollLeft=on.offsetLeft-60;
+  onav.querySelectorAll("button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v));
+}
 const REDUCE=matchMedia("(prefers-reduced-motion: reduce)").matches;
-let currentView=null, swapTimer=null;
+let currentView=null;
 const replay=(el,cls)=>{el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);};
 function swap(v){
-  VIEWS.forEach(([k])=>{const el=document.getElementById("view-"+k); el.hidden=k!==v; el.classList.remove("leave","enter"); document.getElementById("tab-"+k).setAttribute("aria-selected",k===v);});
-  onav.querySelectorAll("button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v));
+  VIEWS.forEach(([k])=>{document.getElementById("view-"+k).hidden=k!==v;});
+  document.documentElement.classList.toggle("on-home",v==="home"); document.documentElement.classList.toggle("on-books",v==="books"); paintNav(v);
   window.scrollTo({top:0,behavior:"instant"});
-  const el=document.getElementById("view-"+v); if(!REDUCE) replay(el,"enter");
-  currentView=v; renderView(v); homeMode(v==="home"); requestAnimationFrame(()=>{window.armReveals&&window.armReveals(el); window.parallaxRefresh&&window.parallaxRefresh();});
+  if(!REDUCE&&currentView) replay(document.getElementById("view-"+v),"enter");
+  currentView=v; renderView(v);
 }
 function show(v){
   if(!VIEWS.some(([k])=>k===v)) v="mission";
   try{localStorage.setItem(PROFILE.key+"-view",v);}catch(e){}
   scene.setView&&scene.setView(v);
   if(v===currentView){window.scrollTo({top:0,behavior:REDUCE?"instant":"smooth"}); return;}
-  const old=currentView&&document.getElementById("view-"+currentView);
-  clearTimeout(swapTimer);
-  if(REDUCE||!old){swap(v); return;}
-  replay(document.getElementById("sweep"),"run"); replay(document.getElementById("veil"),"run");
-  old.classList.remove("enter"); old.classList.add("leave");
-  swapTimer=setTimeout(()=>swap(v),290);
+  swap(v);
 }
-nav.addEventListener("click",e=>{const b=e.target.closest(".tab"); if(b) show(b.dataset.view);});
+nav.addEventListener("click",e=>{const b=e.target.closest("button"); if(b) show(lastIn[b.dataset.group]||NAVG.find(g=>g[0]===b.dataset.group)[2][0]);});
 document.getElementById("menu-btn").addEventListener("click",()=>{overlay.hidden=false; onav.querySelector('[aria-current="true"]')?.focus();});
 function hideAnimated(el,after){ if(REDUCE||el.hidden){el.hidden=true; after&&after(); return;} el.classList.add("closing"); setTimeout(()=>{el.hidden=true; el.classList.remove("closing"); after&&after();},260); }
 document.getElementById("menu-close").addEventListener("click",()=>hideAnimated(overlay));
 onav.addEventListener("click",e=>{const b=e.target.closest("button"); if(b){hideAnimated(overlay); show(b.dataset.view);}});
+// a bar made of characters, for anything that is "so much of so much"
+const asc=(pct,n=20)=>{const k=Math.round(Math.max(0,Math.min(100,pct))/100*n); return `<span class="asc" aria-hidden="true">[${"#".repeat(k)}<i>${".".repeat(n-k)}</i>]</span>`;};
+const BOX=["[ ]","[>]","[x]","[-]"];
 document.getElementById("home-link").addEventListener("click",e=>{e.preventDefault(); show("home");});
 
 function renderMission(){
   const counted=ITEMS.filter(countable), done=counted.filter(i=>st(i.id)===2).length;
   document.getElementById("g-done").textContent=done; document.getElementById("g-total").textContent=counted.length;
   document.querySelectorAll("[data-cd]").forEach(g=>{const c=COUNTDOWNS[+g.dataset.cd]; if(!c){g.hidden=true; return;} g.hidden=false; g.querySelector("b").textContent=daysTo(c.date); g.querySelector(".cd-l").textContent=c.label; g.classList.toggle("hard",!!c.hard);});
-  document.getElementById("legs").innerHTML=MAIN.map((p,ix)=>{const its=phaseItems(p.k).filter(countable), dn=its.filter(i=>st(i.id)===2).length, pct=its.length?Math.round(dn/its.length*100):0, now=d(p.start)<=today&&today<=d(p.end);
-    return `<button class="moment ph-${esc(p.k)} ${now?"now":""}" data-phase="${esc(p.k)}" type="button"><span class="mc"><span>${esc(p.code)}${now?" · NOW":""}</span><span>${esc(p.dates)}</span></span>${p.hard?'<span class="gate-tag hard">Hard gate</span>':""}<span class="mnum">0${ix+1}</span><h3>${esc(p.name)}</h3><span class="stat">${its.length} items · ${dn} done · ${pct}%</span><div class="bar"><i style="width:${pct}%"></i></div><span class="g">Gate: ${esc(p.gate)}</span></button>`;}).join("");
+  document.getElementById("legs").innerHTML=MAIN.map(p=>{const its=phaseItems(p.k).filter(countable), dn=its.filter(i=>st(i.id)===2).length, pct=its.length?Math.round(dn/its.length*100):0, now=d(p.start)<=today&&today<=d(p.end);
+    return `<button class="leg ph-${esc(p.k)} ${now?"now":""}" data-phase="${esc(p.k)}" type="button"><span class="leg-c">${esc(p.code)}</span><span class="leg-n"><b>${esc(p.name)}</b><span>${esc(p.dates)}${now?" · now":""}</span></span><span class="leg-g">${p.hard?'<span class="hard-tag">Hard gate.</span> ':"Gate: "}${esc(p.gate)}</span><span class="leg-p">${asc(pct,16)}${dn} of ${its.length} done</span></button>`;}).join("");
   const cur=MAIN.find(p=>d(p.start)<=today&&today<=d(p.end)), nxt=MAIN.find(p=>d(p.start)>today);
   document.getElementById("todaytext").textContent=cur?`Now in ${cur.code} ${cur.name}. Gate: ${cur.gate}`:nxt?`Next: ${nxt.code} ${nxt.name}, from ${nxt.dates.split("–")[0].trim()}. Gate: ${nxt.gate}`:"All phases complete.";
-  document.getElementById("cap-now").innerHTML=cur?`Now · <b>${esc(cur.code)} ${esc(cur.name)}</b>`:nxt?`Next · <b>${esc(nxt.code)} ${esc(nxt.name)}</b>`:"";
-  document.getElementById("tools").innerHTML=TOOLS.map(([n,ph,l,u])=>`<a class="tool ph-${esc(ph)}" href="${safeUrl(u)}" target="_blank" rel="noopener"><span>${esc(l)}</span><b>${esc(n)} ↗</b></a>`).join("");
-  document.getElementById("buildlog").innerHTML=FLAG.map(id=>{const i=BY[id]; return `<button class="shot ph-${esc(i.phase)}" data-open="${esc(id)}" type="button"><div class="frame"><em>${esc(PH[i.phase].code)}</em><span class="st">${STATUS[st(id)]}</span><b>${esc(id)}</b></div><span class="cap">${esc(i.title)}</span><span class="sub">${esc(i.target)}</span></button>`;}).join("");
+  document.getElementById("tools").innerHTML=TOOLS.map(([n,ph,l,u])=>`<a class="tool ph-${esc(ph)}" href="${safeUrl(u)}" target="_blank" rel="noopener"><b>${esc(n)}</b><span>${esc(l)}</span></a>`).join("");
+  document.getElementById("buildlog").innerHTML=FLAG.map(id=>{const i=BY[id]; return `<button class="shot ph-${esc(i.phase)}" data-open="${esc(id)}" type="button"><span class="mono" aria-hidden="true">${BOX[st(id)]}</span><span class="idb">${esc(id)}</span><span class="cap">${esc(i.title)}</span><span class="sub2">${esc(i.target)}</span><span class="st">${STATUS[st(id)]}</span></button>`;}).join("");
   const list=[...ITEMS.filter(i=>st(i.id)===1),...ITEMS.filter(i=>st(i.id)===0).sort((a,b)=>a.due.localeCompare(b.due))].slice(0,7);
   document.getElementById("upnext").innerHTML=list.length?list.map(i=>`<div class="list-row" data-open="${esc(i.id)}" tabindex="0" role="button"><span class="idb ph-${esc(i.phase)}">${esc(i.id)}</span><span class="t">${esc(i.title)}${i.star?'<span class="star">★</span>':""}</span><span class="when ${isLate(i)?"due late":""}">${st(i.id)===1?"In progress":esc(i.target)}</span></div>`).join(""):`<div class="empty">Everything is done or skipped.</div>`;
-  document.getElementById("harddates").innerHTML=HARD.map(([w,t,iso,h,u])=>`<div class="kv">${u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener"><span>${esc(t)} ↗</span></a>`:`<span>${esc(t)}</span>`}<b class="${h?"crit":""}">${w} · ${daysTo(iso)} d</b></div>`).join("");
+  document.getElementById("harddates").innerHTML=HARD.map(([w,t,iso,h,u])=>`<div class="kv">${u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener"><span>${esc(t)}</span></a>`:`<span>${esc(t)}</span>`}<b class="${h?"crit":""}">${w} · ${daysTo(iso)} d</b></div>`).join("");
 }
 
 const fPhase=document.getElementById("f-phase"), fStatus=document.getElementById("f-status"), q=document.getElementById("q"), fStar=document.getElementById("f-star"), fLate=document.getElementById("f-late");
@@ -119,14 +123,14 @@ fPhase.innerHTML=`<option value="">All tracks</option>`+PHASES.map(p=>`<option v
 [fPhase,fStatus].forEach(el=>el.addEventListener("change",renderTracker)); q.addEventListener("input",renderTracker);
 const toggle=b=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true"), on=b=>b.getAttribute("aria-pressed")==="true";
 [fStar,fLate].forEach(b=>b.addEventListener("click",()=>{toggle(b);renderTracker();}));
-document.getElementById("legs").addEventListener("click",e=>{const b=e.target.closest(".moment"); if(!b) return; fPhase.value=b.dataset.phase; renderTracker(); show("tracker");});
+document.getElementById("legs").addEventListener("click",e=>{const b=e.target.closest(".leg"); if(!b) return; fPhase.value=b.dataset.phase; renderTracker(); show("tracker");});
 function renderTracker(){
   const term=q.value.trim().toLowerCase();
   const rows=ITEMS.filter(i=>(!fPhase.value||i.phase===fPhase.value)&&(fStatus.value===""||st(i.id)===+fStatus.value)&&(!on(fStar)||i.star)&&(!on(fLate)||isLate(i))&&(!term||(i.id+" "+i.title+" "+i.desc).toLowerCase().includes(term)));
   let html="";
   PHASES.forEach(p=>{const its=rows.filter(i=>i.phase===p.k); if(!its.length) return; const all=phaseItems(p.k).filter(countable);
     html+=`<tr class="group-row ph-${esc(p.k)}"><td colspan="6">${esc(p.name)}<small>${p.dates} · ${all.filter(x=>st(x.id)===2).length}/${all.length} done</small></td></tr>`;
-    its.forEach(i=>{html+=`<tr class="row"><td class="idc"><span class="idb ph-${esc(i.phase)}">${esc(i.id)}</span></td><td class="title" data-open="${esc(i.id)}"><span class="nm">${esc(i.title)}</span>${i.star?'<span class="star" title="Never cut">★</span>':""}${linksOf(i.id).length?`<span class="link-count" title="Learning links">${linksOf(i.id).length} links</span>`:""}<span class="open">Open</span></td><td><span class="phase-tag ph-${esc(i.phase)}">${esc(PH[i.phase].code)}</span></td><td><span class="due ${isLate(i)?"late":""}">${esc(i.target)}</span></td><td>${pillSelect("s",i.id,st(i.id))}</td><td>${pillSelect("r",i.id,rv(i.id))}</td></tr>`;});});
+    its.forEach(i=>{html+=`<tr class="row"><td class="idc"><span class="idb ph-${esc(i.phase)}">${esc(i.id)}</span></td><td class="title" data-open="${esc(i.id)}"><span class="nm">${esc(i.title)}</span>${i.star?'<span class="star" title="Never cut">★</span>':""}${linksOf(i.id).length?`<span class="link-count" title="Learning links">${linksOf(i.id).length} links</span>`:""}</td><td><span class="phase-tag ph-${esc(i.phase)}">${esc(PH[i.phase].code)}</span></td><td><span class="due ${isLate(i)?"late":""}">${esc(i.target)}</span></td><td>${pillSelect("s",i.id,st(i.id))}</td><td>${pillSelect("r",i.id,rv(i.id))}</td></tr>`;});});
   document.getElementById("tbody").innerHTML=html||`<tr><td colspan="6" class="empty">No items match these filters.</td></tr>`;
 }
 
@@ -135,7 +139,7 @@ bPhase.innerHTML=PHASES.map(p=>`<option value="${esc(p.k)}">${esc(p.code)} · ${
 bPhase.addEventListener("change",renderBoard);
 function renderBoard(){const its=ITEMS.filter(i=>!bPhase.value||i.phase===bPhase.value);
   document.getElementById("board").innerHTML=STATUS.map((s,si)=>{const col=its.filter(i=>st(i.id)===si), shown=col.slice(0,40);
-    return `<div class="lane glass" data-status="${si}"><h3>${s}<span>${col.length}</span></h3>${shown.map(i=>`<div class="card ph-${esc(i.phase)}" draggable="${canWrite}" data-id="${esc(i.id)}" data-open="${esc(i.id)}" tabindex="0"><div class="nm">${esc(i.title)}${i.star?'<span class="star">★</span>':""}</div><div class="meta"><span class="mono">${esc(i.id)}</span><span class="${isLate(i)?"due late":""}">${esc(i.target)}</span></div></div>`).join("")}${col.length>shown.length?`<div class="more">+${col.length-shown.length} more</div>`:""}</div>`;}).join("");}
+    return `<div class="lane glass" data-status="${si}"><h2>${s}<span>${col.length}</span></h2>${shown.map(i=>`<div class="card ph-${esc(i.phase)}" draggable="${canWrite}" data-id="${esc(i.id)}" data-open="${esc(i.id)}" tabindex="0"><div class="nm">${esc(i.title)}${i.star?'<span class="star">★</span>':""}</div><div class="meta"><span class="mono">${esc(i.id)}</span><span class="${isLate(i)?"due late":""}">${esc(i.target)}</span></div></div>`).join("")}${col.length>shown.length?`<div class="more">+${col.length-shown.length} more</div>`:""}</div>`;}).join("");}
 let dragId=null; const boardEl=document.getElementById("board");
 boardEl.addEventListener("dragstart",e=>{const c=e.target.closest(".card"); if(!c) return; dragId=c.dataset.id; e.dataTransfer.setData("text/plain",dragId);});
 boardEl.addEventListener("dragover",e=>{const l=e.target.closest(".lane"); if(!l||!dragId) return; e.preventDefault(); boardEl.querySelectorAll(".lane").forEach(x=>x.classList.toggle("over",x===l));});
@@ -153,28 +157,107 @@ const lTrack=document.getElementById("l-track"), lFree=document.getElementById("
 lTrack.innerHTML=`<option value="">All topics</option>`+TRACKS.map(t=>`<option value="${t.k}">${esc(t.name)}</option>`).join("");
 lTrack.addEventListener("change",renderLearn);
 [lFree,lPaid,lBest].forEach(b=>b.addEventListener("click",()=>{ if(b===lFree&&on(lPaid)) lPaid.setAttribute("aria-pressed","false"); if(b===lPaid&&on(lFree)) lFree.setAttribute("aria-pressed","false"); toggle(b); renderLearn();}));
-let bkEss=false,bkFree=false,bkHide=false,bkQ="";
-function cover(b,big){const [bg,ink]=COV[b.c];const L=Math.max(...b.t.split(/\s+/).map(w=>w.length));const fs=big?Math.min(b.t.length>34?21:26,150/(L*.62)):Math.min(b.t.length>34?10.5:12,66/(L*.62));return `<div class="bk-cover${big?" big":""}${b.t.length>34?" long":""}" lang="en" style="--cb:${bg};--ci:${ink}" aria-hidden="true"><span class="bk-ct" style="font-size:${fs.toFixed(1)}px">${esc(b.t)}</span><span class="bk-ca">${esc(b.by)}</span></div>`;}
+
+/* The Books page. Every book is a real box in 3D (CSS transforms): cover, spine, page block and back. The covers are our
+   own: one sheet, assets/covers.avif, and the same subjects in text characters, data/book-art.js; tools/covers/ draws both.
+   COVERS in data/journal.js lists the titles in the sheet's order, each with its cloth, foil and text colour; a book that
+   isn't in it gets the spare cover, the last one, with its title printed on. */
+let bkEss=false, bkFree=false, bkHide=false, bkQ="", bkPick=null, bkLast=0, bkOpen=false;
+const BK_SPARE=["","#20262C","#FF9A4D","#FFFFFF"];
+const coverAt=b=>{ const i=COVERS.findIndex(c=>b.t.startsWith(c[0])); return i<0?COVERS.length:i; };
+// a book: how it stands is up to the CSS (--h height, --ry turn); the page inside is only made for the ones on the big shelf
+function book3d(b,inside=false){
+  const i=coverAt(b), own=i<COVERS.length, name=own?"":`<em>${esc(b.t)}</em>`;
+  return `<span class="b3${own?"":" b3-plain"}${st(b.id)===2?" b3-read":""}" lang="en" aria-hidden="true" style="--c:${i%6};--r:${Math.floor(i/6)}"><i class="b3-back"></i><i class="b3-edge"></i><i class="b3-top"></i><i class="b3-foot"></i>${inside?`<i class="b3-page"><b>Read</b><span>${esc(b.read)}</span><small>${esc(b.when)}</small></i>`:""}<i class="b3-spine">${name}</i><i class="b3-cover"><u>${name}</u>${inside?"<s></s>":""}</i></span>`;
+}
+const bkList=()=>SHELVES.flatMap(([k])=>BOOKS.filter(b=>b.sh===k&&(!bkEss||b.ess)&&(!bkFree||b.cost==="Free")&&(!bkHide||st(b.id)!==2)&&(!bkQ||(b.t+" "+b.by).toLowerCase().includes(bkQ.toLowerCase()))));
+const bkNext=()=>BOOKS.find(b=>b.ess&&st(b.id)<2)||BOOKS[0];
+// the chosen book; when a filter has just taken it off the shelf, the one that moved into its place
+const bkAt=list=>{ const i=list.findIndex(b=>b.id===(bkPick||bkNext().id)); return i>=0?i:Math.min(bkPick?bkLast:0,Math.max(0,list.length-1)); };
+const bkInfo=f=>`<h2>${f===bkNext()?"Read next: ":""}${esc(f.t)}</h2><div class="bk-by">${esc(f.by)} · ${esc(f.pub)} · ${esc(f.when)}</div><p>${esc(f.why)}</p><p><b>Read:</b> ${esc(f.read)}</p><div class="bk-act"><a class="btn-pill" href="${safeUrl(f.url)}" target="_blank" rel="noopener">${f.cost==="Free"?"Read it online":"Find the book"}</a>${pillSelect("s",f.id,st(f.id)).replace(` id="s-${esc(f.id)}"`,"")}</div>`;
 function renderBooks(){
   const host=document.getElementById("books"); if(!host) return;
   const done=BOOKS.filter(b=>st(b.id)===2).length, essAll=BOOKS.filter(b=>b.ess), essDone=essAll.filter(b=>st(b.id)===2).length;
-  const f=BOOKS.find(b=>b.ess&&st(b.id)<2)||BOOKS[0];
-  const focusQ=document.activeElement&&document.activeElement.id==="bk-q";
-  const list=BOOKS.filter(b=>(!bkEss||b.ess)&&(!bkFree||b.cost==="Free")&&(!bkHide||st(b.id)!==2)&&(!bkQ||(b.t+" "+b.by).toLowerCase().includes(bkQ.toLowerCase())));
+  const ae=document.activeElement, focusQ=ae&&ae.id==="bk-q", list=bkList();
+  const back=host.contains(ae)&&!focusQ?(ae.closest(".bk-card")?".bk-card ":"")+ae.localName+(ae.id?"#"+CSS.escape(ae.id):["data-id","data-pick","data-bk"].filter(k=>ae.hasAttribute(k)).map(k=>`[${k}="${CSS.escape(ae.getAttribute(k))}"]`).join("")):null;
   const shelves=SHELVES.map(([k,n])=>{const bs=list.filter(b=>b.sh===k); if(!bs.length) return "";
-    return `<div class="bk-shelf glass"><div class="bk-vlabel">${esc(n)}</div><div class="bk-row">${bs.map(b=>`<article class="bk-card${st(b.id)===2?" is-done":""}">${cover(b)}<div class="bk-info"><div class="bk-tags">${b.ess?'<span class="tag best">★ Essential</span>':""}<span class="tag ${b.cost==="Free"?"free":"paid"}">${b.cost}</span></div><h3>${esc(b.t)}</h3><div class="bk-by">${esc(b.by)} · ${esc(b.pub)}</div><div class="bk-when">${esc(b.when)}</div><p class="bk-read"><b>Read:</b> ${esc(b.read)}</p><div class="bk-act"><a class="bk-open" href="${safeUrl(b.url)}" target="_blank" rel="noopener">Open ↗</a>${pillSelect("s",b.id,st(b.id))}</div></div></article>`).join("")}</div><div class="bk-ledge" aria-hidden="true"></div></div>`;}).join("");
-  host.innerHTML=`<div class="bk-stage glass"><div class="bk-hero">
-    <div class="bk-intro"><h2>Read<br>next</h2><p>The next essential book you haven't finished.</p><input id="bk-q" class="bk-search" type="search" placeholder="Titles or authors" value="${esc(bkQ)}" aria-label="Search books"></div>
-    <div class="bk-feature">${cover(f,1)}</div>
-    <div class="bk-side"><div class="bk-vlabel">Why this one</div><div class="bk-why"><div class="bk-why-t">${esc(f.t)}</div><div class="bk-by">${esc(f.by)}</div><p>${esc(f.why)}</p><p class="bk-read"><b>Read:</b> ${esc(f.read)}</p><a class="bk-open dark" href="${safeUrl(f.url)}" target="_blank" rel="noopener">Open ↗</a></div></div>
-    <div class="bk-side"><div class="bk-vlabel">Your shelf</div><div class="bk-prog glass"><div class="bk-big">${done}<span>/${BOOKS.length}</span></div><div class="bk-by">books done</div><div class="bk-bar"><i style="width:${Math.round(essDone/essAll.length*100)}%"></i></div><div class="bk-by">${essDone} of ${essAll.length} essentials</div><div class="bk-fs"><span>${esc(f.when)}</span>${pillSelect("s",f.id,st(f.id))}</div></div></div>
-  </div><div class="bk-ledge big" aria-hidden="true"></div></div>
-  <div class="toolbar bk-tools"><button class="chip glass" data-bk="ess" aria-pressed="${bkEss}">★ Essential only</button><button class="chip glass" data-bk="free" aria-pressed="${bkFree}">Free only</button><button class="chip glass" data-bk="hide" aria-pressed="${bkHide}">Hide finished</button></div>
+    return `<div class="bk-shelf"><h2>${esc(n)}</h2><div class="bk-row">${bs.map(b=>`<article class="bk-card"><button type="button" class="bk-take" data-pick="${esc(b.id)}" aria-label="Show ${esc(b.t)} on the shelf">${book3d(b)}</button><div class="bk-info"><div class="bk-tags">${b.ess?'<span class="tag best">★ Essential</span>':""}<span class="tag ${b.cost==="Free"?"free":"paid"}">${b.cost}</span></div><h3>${esc(b.t)}</h3><div class="bk-by">${esc(b.by)} · ${esc(b.pub)}</div><div class="bk-when">${esc(b.when)}</div><p class="bk-read"><b>Read:</b> ${esc(b.read)}</p><div class="bk-act"><a class="lk" href="${safeUrl(b.url)}" target="_blank" rel="noopener" aria-label="Open ${esc(b.t)}">Open</a>${pillSelect("s",b.id,st(b.id))}</div></div></article>`).join("")}</div></div>`;}).join("");
+  host.innerHTML=`${list.length?`<section class="bk-room" id="bk-room" aria-label="Bookshelf"><canvas class="bk-wall" id="bk-wall" aria-hidden="true"></canvas>
+    <p class="sr-only" id="bk-live" role="status"></p><div class="bk-say" id="bk-say"></div>
+    <div class="bk-rail" id="bk-rail" aria-hidden="true">${list.map((b,i)=>`<div class="bk-slot" data-i="${i}">${book3d(b,true)}</div>`).join("")}</div>
+    <div class="bk-edge" aria-hidden="true">${"+----------".repeat(48)}</div>
+    <div class="bk-desk"><span class="bk-no" id="bk-no"></span><button type="button" class="bk-step" data-bk="prev" aria-label="Previous book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="bk-step bk-lid" data-bk="open"></button><button type="button" class="bk-step" data-bk="next" aria-label="Next book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><input type="range" id="bk-pos" min="1" max="${list.length}" step="1" aria-label="Book on the shelf"></div></section>`:""}
+  <div class="toolbar bk-tools"><input id="bk-q" class="search" type="search" placeholder="Titles or authors" value="${esc(bkQ)}" aria-label="Search books"><button class="chip glass" data-bk="ess" aria-pressed="${bkEss}">★ Essential only</button><button class="chip glass" data-bk="free" aria-pressed="${bkFree}">Free only</button><button class="chip glass" data-bk="hide" aria-pressed="${bkHide}">Hide finished</button><span class="bk-done"><b>${done}</b> of ${BOOKS.length} done ${asc(essDone/essAll.length*100,14)} ${essDone} of ${essAll.length} essentials</span></div>
   ${shelves||'<div class="note glass">No books match these filters.</div>'}`;
+  if(list.length){ bkPlace(list,true); bkWall.size(); }
+  if(back) (host.querySelector(back)||host.querySelector('[data-bk="next"]')||document.getElementById("bk-q")).focus({preventScroll:true}); // the redraw replaced the control in use
   if(focusQ){const q=document.getElementById("bk-q"); q.focus(); q.setSelectionRange(q.value.length,q.value.length);}
 }
-document.addEventListener("click",e=>{const b=e.target.closest("[data-bk]"); if(!b) return; const k=b.dataset.bk; if(k==="ess") bkEss=!bkEss; if(k==="free") bkFree=!bkFree; if(k==="hide") bkHide=!bkHide; renderBooks();});
-document.addEventListener("input",e=>{if(e.target.id==="bk-q"){bkQ=e.target.value; renderBooks();}});
+/* the whole page takes the colours of the book in front: css/books.css hands --room, --ink and --counter to the site's own
+   colours while Books is open. In the dark theme the cloth is deepened, so the page stays a dark one. Returns the colour of the art. */
+const bkRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), bkLum=h=>bkRgb(h).reduce((s,v,i)=>s+[.2126,.7152,.0722][i]*Math.pow(v/255,2.2),0);
+const bkMeta=document.querySelector('meta[name="theme-color"]');
+let bkCols=BK_SPARE;
+function bkPaint(cols=bkCols){
+  bkCols=cols; const [,cloth,foil,ink]=cols, r=document.documentElement, dark=r.dataset.theme!=="light";
+  const k=bkLum(cloth)>.4?.24:.42, room=dark?"#"+bkRgb(cloth).map((v,i)=>Math.round(v*k+[11,14,16][i]*(1-k)).toString(16).padStart(2,"0")).join(""):cloth, text=dark?"#FFFFFF":ink;
+  r.style.setProperty("--room",room); r.style.setProperty("--ink",text); r.style.setProperty("--counter",text==="#FFFFFF"?"#000":"#fff"); r.classList.toggle("ink-dark",text!=="#FFFFFF");
+  const art=dark&&bkLum(cloth)>bkLum(foil)?cloth:foil; r.style.setProperty("--foil",art); if(bkMeta) bkMeta.content=r.classList.contains("on-books")?room:getComputedStyle(document.body).backgroundColor; return art;
+}
+new MutationObserver(()=>{ bkWall.tint(bkPaint()); bkWall.fit(); }).observe(document.documentElement,{attributeFilter:["data-theme","class"]});
+// stand the shelf around the chosen book: it steps forward and its neighbours turn towards it
+function bkPlace(list,still=false){
+  const at=bkAt(list), f=list[at], n=list.length, room=document.getElementById("bk-room"), i=coverAt(f); bkPick=f.id; bkLast=at; room.classList.toggle("is-open",bkOpen); const art=bkPaint(COVERS[i]||BK_SPARE);
+  room.querySelectorAll(".bk-slot").forEach((s,k)=>{ let d=k-at; if(n>10){ if(d>n/2) d-=n; if(d<-n/2) d+=n; } const far=Math.abs(d); s.style.setProperty("--d",d); s.style.setProperty("--a",far); s.classList.toggle("is-on",!d); s.classList.toggle("is-far",far>5); const b=s.firstElementChild; b.style.removeProperty("--ry"); b.style.removeProperty("--rx"); });
+  const say=document.getElementById("bk-say"); if(say.dataset.id!==f.id||still){ say.dataset.id=f.id; say.innerHTML=bkInfo(f); }
+  document.getElementById("bk-no").textContent=`${String(at+1).padStart(2,"0")}/${String(n).padStart(2,"0")}`; room.querySelector(".bk-lid").textContent=bkOpen?"Close":"Open";
+  const p=document.getElementById("bk-pos"); p.value=at+1; p.setAttribute("aria-valuetext",f.t); if(!still&&document.activeElement!==p) document.getElementById("bk-live").textContent=`${f.t}, ${at+1} of ${n}`; bkWall.show(i,art,still);
+}
+function bkGo(i){ const l=bkList(); if(!l.length) return; bkPick=l[(i+l.length)%l.length].id; bkOpen=false; bkPlace(l); }
+const bkStep=d=>bkGo(bkAt(bkList())+d);
+function bkLid(){ bkOpen=!bkOpen; bkPlace(bkList()); }
+/* the wall: the subject of the cover in text characters, in the foil's colour. A new book sweeps across it from the middle:
+   every character flickers through a few others before it settles. Characters are drawn once, on a sheet, and copied from
+   there, and only the cells that change are touched. Nothing runs once the picture has settled. */
+const bkWall=(()=>{
+  const W=78, H=46, N=W*H, NOISE="01<>/[]{}=+*#%:;.-|", CH=Array.from({length:95},(_,i)=>String.fromCharCode(32+i)).join(""), STEP=45;
+  let now=new Array(N).fill(" "), from=now, to=now, seen=[], t0=0, last=-1, raf=0, color="#fff", sheet=null, cw=0, ch=0;
+  const wait=Array.from({length:N},(_,i)=>{ const x=i%W-W/2, y=(Math.floor(i/W)-H/2)*1.7; return Math.hypot(x,y)*7+((i*7919)%97)*1.8; });
+  const grid=i=>{ const r=(BOOK_ART[i]||"").split("\n"); return Array.from({length:N},(_,k)=>(r[Math.floor(k/W)]||"")[k%W]||" "); };
+  const wall=()=>{ const c=document.getElementById("bk-wall"); return c&&cw?c:null; };
+  function ink(){ sheet=document.createElement("canvas"); sheet.width=cw*CH.length; sheet.height=ch; const x=sheet.getContext("2d"); x.fillStyle=color; x.textBaseline="middle"; x.textAlign="center"; x.font=`500 ${(cw/.6).toFixed(2)}px "JetBrains Mono", monospace`; [...CH].forEach((g,i)=>x.fillText(g,(i+.5)*cw,ch/2)); }
+  function paint(all){ const c=wall(); if(!c) return; const x=c.getContext("2d"); if(all){ x.clearRect(0,0,c.width,c.height); seen=[]; }
+    for(let k=0;k<N;k++){ const g=now[k]; if(g===(seen[k]||" ")) continue; const px=k%W*cw, py=Math.floor(k/W)*ch; if(!all) x.clearRect(px,py,cw,ch); if(g!==" ") x.drawImage(sheet,CH.indexOf(g)*cw,0,cw,ch,px,py,cw,ch); } seen=now; }
+  function tick(t){ raf=0; const e=t-t0, n=Math.floor(e/STEP); let busy=true;
+    if(n!==last){ last=n; busy=false; now=to.map((g,k)=>{ const d=e-wait[k]; if(d>190) return g; busy=true; if(d<0) return from[k]; return g===" "&&from[k]===" "?" ":NOISE[(k*31+n*17)%NOISE.length]; }); paint(); }
+    if(busy) raf=requestAnimationFrame(tick); }
+  return {
+    size(){ const c=document.getElementById("bk-wall"), page=document.documentElement; if(!c) return; page.style.setProperty("--vw",page.clientWidth+"px"); /* 100vw would count the scrollbar */ if(!c.clientWidth) return; const d=Math.min(2,devicePixelRatio||1); cw=Math.max(4,Math.round(c.clientWidth*d/W)); ch=Math.round(c.clientHeight*d/H); c.width=cw*W; c.height=ch*H; ink(); paint(true); },
+    fit(){ const w=document.getElementById("bk-wall")?.clientWidth; if(w&&Math.max(4,Math.round(w*Math.min(2,devicePixelRatio||1)/W))!==cw) this.size(); }, // the window changed while another page was open
+    tint(col){ if(col===color) return; color=col; if(wall()){ ink(); paint(true); } },
+    show(i,col,still){ const g=grid(i); if(still||REDUCE){ cancelAnimationFrame(raf); raf=0; now=to=g; color=col; if(wall()){ ink(); paint(true); } return; } this.tint(col); from=now; to=g; t0=performance.now(); last=-1; if(!raf) raf=requestAnimationFrame(tick); }
+  };
+})();
+addEventListener("resize",()=>bkWall.size()); document.fonts?.load('500 12px "JetBrains Mono"').then(()=>bkWall.size());
+document.addEventListener("click",e=>{
+  const p=e.target.closest("[data-pick]"); if(p){ bkPick=p.dataset.pick; bkOpen=false; bkPlace(bkList()); document.getElementById("bk-room").scrollIntoView({block:"center",behavior:REDUCE?"auto":"smooth"}); return; }
+  const b=e.target.closest("[data-bk]"); if(!b) return; const k=b.dataset.bk;
+  if(k==="prev") return bkStep(-1); if(k==="next") return bkStep(1); if(k==="open") return bkLid();
+  if(k==="ess") bkEss=!bkEss; if(k==="free") bkFree=!bkFree; if(k==="hide") bkHide=!bkHide; renderBooks(); document.querySelector(`[data-bk="${k}"]`)?.focus();
+});
+document.addEventListener("input",e=>{ if(e.target.id==="bk-q"){bkQ=e.target.value; renderBooks();} if(e.target.id==="bk-pos") bkGo(+e.target.value-1); });
+document.addEventListener("keydown",e=>{ if(!e.target.closest?.("#bk-room")||e.target.matches("input,select")) return; const d={ArrowLeft:-1,ArrowRight:1}[e.key]; if(d){ e.preventDefault(); bkStep(d); } });
+// on the shelf: drag sideways to move along it, tap a book to take it, tap the front one to open it; with a mouse, drag the front one to turn it
+document.addEventListener("pointerdown",e=>{
+  const rail=e.target.closest("#bk-rail"); if(!rail||e.button) return; const slot=e.target.closest(".bk-slot"), front=slot&&slot.classList.contains("is-on"), turn=front&&e.pointerType==="mouse", b=slot&&slot.firstElementChild, x0=e.clientX, y0=e.clientY; let moved=0, at=0; const drag=new AbortController();
+  const cs=b&&getComputedStyle(b), ry=cs?parseFloat(cs.getPropertyValue("--ry")):0, rx=cs?parseFloat(cs.getPropertyValue("--rx")):0; rail.setPointerCapture(e.pointerId);
+  const move=m=>{ const dx=m.clientX-x0; moved=Math.max(moved,Math.hypot(dx,m.clientY-y0)); if(moved<6) return;
+    if(turn){ rail.classList.add("is-held"); b.style.setProperty("--ry",(ry+dx*.6).toFixed(1)+"deg"); b.style.setProperty("--rx",Math.max(-30,Math.min(30,rx-(m.clientY-y0)*.35)).toFixed(1)+"deg"); }
+    else { const s=Math.round(-dx/110); if(s!==at){ bkStep(s-at); at=s; } } };
+  const end=u=>{ rail.classList.remove("is-held"); drag.abort(); if(u.type==="pointerup"&&moved<6&&slot) front?bkLid():bkGo(+slot.dataset.i); };
+  for(const [k,f] of [["pointermove",move],["pointerup",end],["pointercancel",end]]) rail.addEventListener(k,f,{signal:drag.signal});
+});
+document.addEventListener("wheel",e=>{ if(!e.target.closest?.("#bk-room")||Math.abs(e.deltaX)<=Math.abs(e.deltaY)) return; e.preventDefault(); if(e.timeStamp-(bkGo.t||0)<160||Math.abs(e.deltaX)<8) return; bkGo.t=e.timeStamp; bkStep(Math.sign(e.deltaX)); },{passive:false});
 
 const PKEY=PROFILE.key+"-parts";
 const seedParts=()=>({inv:INV0.map((r,i)=>({id:"i"+i,name:r[0],qty:r[1],cat:r[2],note:r[3]})),buy:BUY0.map((r,i)=>({id:"b"+i,seq:i,name:r[0],qty:r[1],for:r[2],by:r[3],lo:r[4],hi:r[5],note:r[6],cat:r[7]}))});
@@ -216,11 +299,11 @@ function renderParts(){
   const buyShown=buy.map((b,i)=>[b,i+1]).filter(([b])=>hitB(b));
   const buyRows=buyShown.map(([b,rank])=>{const ph=monPhase(b.by), due=b.by&&b.by<now;
     const head=ph&&ph.k!==lastPh?`<div class="pt-phase ph-${ph.k}"><span>${esc(ph.code)}</span>${esc(ph.name)}</div>`:""; if(ph) lastPh=ph.k;
-    return head+`<div class="pt-row pt-buy ${ph?"ph-"+ph.k:""}${eb&&eb.id===b.id?" is-editing":""}"><span class="idb pt-rank">${rank}</span><div class="pt-main"><div class="pt-name">${hl(b.name)}${b.qty>1?` <span class="pt-x">× ${esc(b.qty)}</span>`:""}</div>${b.note?`<div class="pt-note">${esc(b.note)}</div>`:""}</div><div class="pt-for-cell">${b.for?`<span class="pt-lbl">For</span> ${forChips(b.for)}`:""}</div><div class="pt-when${due?" due":""}"><span class="pt-lbl">${due?"Overdue":"Buy by"}</span> ${esc(fmtMon(b.by))}</div><div class="pt-est">${estTxt(b)}</div>${ro?"":`<div class="pt-act"><button type="button" class="pt-btn good" data-pt="bought" data-id="${b.id}">Bought</button><button type="button" class="pt-ico" data-pt="edit-buy" data-id="${b.id}" aria-label="Edit ${esc(b.name)}">✎</button><button type="button" class="pt-ico del" data-pt="del-buy" data-id="${b.id}" aria-label="Delete ${esc(b.name)}">×</button></div>`}</div>`;}).join("");
+    return head+`<div class="pt-row pt-buy ${ph?"ph-"+ph.k:""}${eb&&eb.id===b.id?" is-editing":""}"><span class="idb pt-rank">${rank}</span><div class="pt-main"><div class="pt-name">${hl(b.name)}${b.qty>1?` <span class="pt-x">× ${esc(b.qty)}</span>`:""}</div>${b.note?`<div class="pt-note">${esc(b.note)}</div>`:""}</div><div class="pt-for-cell">${b.for?`<span class="pt-lbl">For</span> ${forChips(b.for)}`:""}</div><div class="pt-when${due?" due":""}"><span class="pt-lbl">${due?"Overdue":"Buy by"}</span> ${esc(fmtMon(b.by))}</div><div class="pt-est">${estTxt(b)}</div>${ro?"":`<div class="pt-act"><button type="button" class="pt-btn good" data-pt="bought" data-id="${b.id}">Bought</button><button type="button" class="pt-ico" data-pt="edit-buy" data-id="${b.id}" aria-label="Edit ${esc(b.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="pt-ico del" data-pt="del-buy" data-id="${b.id}" aria-label="Delete ${esc(b.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`}</div>`;}).join("");
   const invList=parts.inv.filter(x=>!q||(x.name+" "+(x.note||"")+" "+x.cat).toLowerCase().includes(q));
   const cats=[...PCATS,...new Set(parts.inv.map(x=>x.cat).filter(c=>!PCATS.includes(c)))];
   const invRows=cats.map(c=>{const xs=invList.filter(x=>(x.cat||"Other")===c); if(!xs.length) return "";
-    return `<div class="pt-cat"><h3>${esc(c)} <span>${xs.length}</span></h3><div class="pt-grid">${xs.map(x=>`<div class="pt-row pt-inv${(+x.qty||0)<=0?" is-out":""}${ei&&ei.id===x.id?" is-editing":""}"><div class="pt-main"><div class="pt-name">${hl(x.name)}</div>${x.note?`<div class="pt-note">${esc(x.note)}</div>`:""}</div><div class="pt-qty">${ro?"":`<button type="button" class="pt-ico" data-pt="dec" data-id="${x.id}" aria-label="One less ${esc(x.name)}">−</button>`}<b>${esc(x.qty)}</b>${ro?"":`<button type="button" class="pt-ico" data-pt="inc" data-id="${x.id}" aria-label="One more ${esc(x.name)}">+</button>`}</div>${ro?"":`<div class="pt-act"><button type="button" class="pt-ico" data-pt="edit-inv" data-id="${x.id}" aria-label="Edit ${esc(x.name)}">✎</button><button type="button" class="pt-ico del" data-pt="del-inv" data-id="${x.id}" aria-label="Delete ${esc(x.name)}">×</button></div>`}</div>`).join("")}</div></div>`;}).join("");
+    return `<div class="pt-cat"><h3>${esc(c)} <span>${xs.length}</span></h3><div class="pt-grid">${xs.map(x=>`<div class="pt-row pt-inv${(+x.qty||0)<=0?" is-out":""}${ei&&ei.id===x.id?" is-editing":""}"><div class="pt-main"><div class="pt-name">${hl(x.name)}</div>${x.note?`<div class="pt-note">${esc(x.note)}</div>`:""}</div><div class="pt-qty">${ro?"":`<button type="button" class="pt-ico" data-pt="dec" data-id="${x.id}" aria-label="One less ${esc(x.name)}">−</button>`}<b>${esc(x.qty)}</b>${ro?"":`<button type="button" class="pt-ico" data-pt="inc" data-id="${x.id}" aria-label="One more ${esc(x.name)}">+</button>`}</div>${ro?"":`<div class="pt-act"><button type="button" class="pt-ico" data-pt="edit-inv" data-id="${x.id}" aria-label="Edit ${esc(x.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="pt-ico del" data-pt="del-inv" data-id="${x.id}" aria-label="Delete ${esc(x.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`}</div>`).join("")}</div></div>`;}).join("");
   const fb=eb||{name:"",qty:1,for:"",by:"",lo:0,hi:0,note:"",cat:"Other"}, fi=ei||{name:"",qty:1,cat:"Other",note:""};
   const buyForm=ro?"":`<form class="pt-form glass" id="pt-buy-form" autocomplete="off"><div class="pt-ftitle">${eb?"Edit part to buy":"Add a part to buy"}</div>
     <label class="w2">Part<input name="name" required maxlength="120" placeholder="e.g. 5 mm LEDs" value="${esc(fb.name)}"></label>
@@ -241,7 +324,7 @@ function renderParts(){
     <div class="pt-stat glass"><span class="pt-lbl">Next to buy</span><b>${next?esc(next.name):"Nothing on the list"}</b><small>${next?`By ${esc(fmtMon(next.by))}${next.for?" · for "+esc(next.for):""}`:"Add parts below"}</small></div>
     <div class="pt-stat glass"><span class="pt-lbl">To buy</span><b>${buy.length} items</b><small>About ${money(lo)}–${Math.round(hi).toLocaleString("en-US")} in total${buy.some(x=>/optional/i.test(x.name))?` · ${money(buy.filter(x=>!/optional/i.test(x.name)).reduce((a,x)=>a+(+x.lo||0),0))}–${Math.round(buy.filter(x=>!/optional/i.test(x.name)).reduce((a,x)=>a+(+x.hi||+x.lo||0),0)).toLocaleString("en-US")} without optional items`:""}</small></div>
     <div class="pt-stat glass"><span class="pt-lbl">In inventory</span><b>${parts.inv.length} parts</b><small>${pieces} pieces in total</small></div></div>
-  <div class="pt-searchbar glass"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pt-q" type="search" data-live="1" placeholder="Search parts: name, project (E8), month (Feb 2027), category…" value="${esc(ptQ)}" aria-label="Search parts in both lists">${q?`<span class="pt-hits">${buyShown.length} to buy · ${invList.length} owned</span><button type="button" class="pt-ico" data-pt="clearq" aria-label="Clear search">×</button>`:""}</div>
+  <div class="pt-searchbar glass"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pt-q" type="search" data-live="1" placeholder="Search parts: name, project (E8), month (Feb 2027), category…" value="${esc(ptQ)}" aria-label="Search parts in both lists">${q?`<span class="pt-hits">${buyShown.length} to buy · ${invList.length} owned</span><button type="button" class="pt-ico" data-pt="clearq" aria-label="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:""}</div>
   ${partsUndo?`<div class="pt-undo glass" role="status">${esc(partsUndo.label)} <button type="button" class="pt-btn" data-pt="undo">Undo</button></div>`:""}
   <section class="pt-sec"><div class="pt-sec-head"><h2>Need to buy</h2><p>Ranked by when a project needs it. Buy each part only when its month comes; prices fall and plans change.</p></div>${q&&!eb?"":buyForm}
     <div class="pt-list glass">${buyRows||`<div class="pt-empty">${q?"No parts to buy match “"+esc(ptQ)+"”.":"Nothing left to buy."}</div>`}</div></section>
@@ -273,107 +356,27 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-pt]"); if(
   if(k==="inc"||k==="dec"){changeParts(()=>{const x=parts.inv.find(p=>p.id===id); if(x) x.qty=Math.max(0,(+x.qty||0)+(k==="inc"?1:-1));}); return;}
   if(k==="bought"){const x=parts.buy.find(p=>p.id===id); if(!x) return; changeParts(()=>{parts.buy=parts.buy.filter(p=>p.id!==id); const d=new Date(); parts.inv.push({id:uidP("i"),name:x.name,qty:x.qty||1,cat:PCATS.includes(x.cat)?x.cat:"Other",note:"Bought "+fmtMon(d.toISOString().slice(0,7))+(x.for?" for "+x.for:"")}); if(ptEdit&&ptEdit.id===id) ptEdit=null;},`Moved “${x.name}” to inventory.`); return;}
 });
-const ART={
- mail:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="34" y="20" width="92" height="62" rx="6"/><path d="M34 26l46 32 46-32"/><circle cx="124" cy="22" r="9" fill="currentColor" stroke="none"/><path d="M34 76l30-22M126 76L96 54" opacity=".5"/></g></svg>',
- flag:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 86 C50 70 60 40 92 34 S130 24 142 12" stroke-dasharray="4 6"/><circle cx="20" cy="86" r="5"/><path d="M138 40V8l18 7-18 7"/><circle cx="92" cy="34" r="3"/><circle cx="56" cy="62" r="3"/></g></svg>',
- cal:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="30" y="14" width="100" height="76" rx="6"/><path d="M30 30h100" opacity=".7"/><path d="M44 8v12M116 8v12"/></g><g fill="currentColor"><rect x="40" y="38" width="10" height="10" rx="1.5"/><rect x="54" y="38" width="10" height="10" rx="1.5"/><rect x="68" y="52" width="10" height="10" rx="1.5"/><rect x="96" y="52" width="10" height="10" rx="1.5"/><rect x="54" y="66" width="10" height="10" rx="1.5"/><rect x="110" y="66" width="10" height="10" rx="1.5"/></g><g fill="none" stroke="currentColor" stroke-width="1" opacity=".35"><rect x="68" y="38" width="10" height="10"/><rect x="82" y="38" width="10" height="10"/><rect x="40" y="52" width="10" height="10"/><rect x="82" y="66" width="10" height="10"/></g></svg>',
- drone:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M50 30l60 40M110 30l-60 40"/><rect x="68" y="40" width="24" height="20" rx="4"/><ellipse cx="50" cy="30" rx="20" ry="5"/><ellipse cx="110" cy="30" rx="20" ry="5"/><ellipse cx="50" cy="70" rx="20" ry="5"/><ellipse cx="110" cy="70" rx="20" ry="5"/><path d="M80 60v10M74 76h12" opacity=".6"/></g></svg>',
- check:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="40" y="12" width="80" height="78" rx="8"/><path d="M52 32l6 6 10-12M52 54l6 6 10-12M52 76l6 6"/><path d="M78 32h30M78 54h30M78 76h22" opacity=".6"/></g></svg>',
- board:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="22" y="14" width="34" height="74" rx="6"/><rect x="63" y="14" width="34" height="74" rx="6"/><rect x="104" y="14" width="34" height="74" rx="6"/><rect x="28" y="24" width="22" height="12" rx="3"/><rect x="28" y="42" width="22" height="12" rx="3"/><rect x="69" y="24" width="22" height="12" rx="3"/><rect x="110" y="24" width="22" height="12" rx="3"/><rect x="110" y="42" width="22" height="12" rx="3"/><rect x="110" y="60" width="22" height="12" rx="3"/></g></svg>',
- plan:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 82C48 82 40 52 72 52S98 22 132 22" stroke-dasharray="4 5"/><circle cx="18" cy="82" r="5"/><circle cx="72" cy="52" r="5"/><circle cx="104" cy="34" r="4"/><path d="M132 22V6l14 6-14 6"/></g></svg>',
- learn:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="30" y="12" width="100" height="62" rx="6"/><path d="M72 30v26l22-13z"/><path d="M60 88h40M80 74v14"/></g></svg>',
- books:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="34" y="20" width="18" height="70" rx="2"/><rect x="56" y="12" width="20" height="78" rx="2"/><path d="M84 22l18-4 16 70-18 4z"/><path d="M38 34h10M60 28h12M60 76h12M38 78h10"/><path d="M24 90h112"/></g></svg>',
- chip:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="50" y="22" width="60" height="56" rx="6"/><rect x="64" y="36" width="32" height="28" rx="3" opacity=".6"/><path d="M60 22V10M72 22V10M84 22V10M96 22V10M60 78v12M72 78v12M84 78v12M96 78v12M50 36H38M50 50H38M50 64H38M110 36h12M110 50h12M110 64h12"/></g></svg>',
- medal:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M64 8l12 30M96 8L84 38"/><circle cx="80" cy="62" r="26"/><path d="M80 48l4 9 10 1-8 6 3 10-9-6-9 6 3-10-8-6 10-1z"/></g></svg>',
- gear:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="64" cy="50" r="12"/><path d="M64 22v8M64 70v8M36 50h8M84 50h8M44 30l6 6M78 64l6 6M44 70l6-6M78 36l6-6"/><path d="M98 78l26-26a10 10 0 0 0 10-14l-8 8-7-2-2-7 8-8a10 10 0 0 0-14 10L85 65"/></g></svg>',
- nodes:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="80" cy="50" r="10"/><circle cx="34" cy="24" r="7"/><circle cx="126" cy="24" r="7"/><circle cx="34" cy="78" r="7"/><circle cx="126" cy="78" r="7"/><circle cx="80" cy="12" r="5"/><circle cx="80" cy="90" r="5"/><path d="M71 45L40 28M89 45l31-17M71 55L40 74M89 55l31 19M80 40V17M80 60v25" opacity=".7"/></g></svg>',
- window:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="12" width="112" height="76" rx="6"/><path d="M24 26h112"/><circle cx="33" cy="19" r="1.5"/><circle cx="40" cy="19" r="1.5"/><path d="M36 76l18-20 12 12 16-22 22 30z"/><circle cx="110" cy="42" r="6"/></g></svg>',
- plane:'<svg viewBox="0 0 160 100"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M136 14L26 50l38 10 10 30 16-22 24 14z"/><path d="M64 60l72-46"/><path d="M14 84c14-4 22-14 36-18" stroke-dasharray="3 5" opacity=".6"/></g></svg>'
-};
 const curPhase=()=>MAIN.find(p=>d(p.start)<=today&&today<=d(p.end))||MAIN.find(p=>d(p.start)>today)||MAIN[MAIN.length-1];
 const monthsTo=s=>{const e=d(s); return Math.max(0,(e.getFullYear()-today.getFullYear())*12+e.getMonth()-today.getMonth());};
 const nextOpen=list=>list.filter(i=>st(i.id)<2).sort((a,b)=>a.due.localeCompare(b.due))[0];
-const TONE={mission:"black",tracker:"white",board:"black",plan:"white",learn:"black",books:"white",parts:"black",cred:"white",skills:"black",community:"white",port:"black",apply:"red"};
 function renderLx(){
-  const el=id=>document.getElementById(id); if(!el("lx-stage")) return;
-  const pr=k=>{const its=phaseItems(k).filter(countable); return `${its.filter(i=>st(i.id)===2).length} / ${its.length} done`;};
-  LX.forEach(([lbl,k],i)=>{if(el("lx-n"+(i+1))){el("lx-n"+(i+1)).textContent=PH[k]?pr(k):""; el("lx-l"+(i+1)).textContent=lbl;}});
-  const cur=curPhase(), ix=MAIN.indexOf(cur);
-  el("lx-phname").textContent=cur.name;
-  const phPct=p=>{const its=phaseItems(p.k).filter(countable); return its.length?Math.round(its.filter(i=>st(i.id)===2).length/its.length*100):0;}, tPct=p=>Math.max(0,Math.min(100,Math.round((today-d(p.start))/(d(p.end)-d(p.start))*100)));
-  el("lx-seg").innerHTML=MAIN.map((p,k)=>{const f=phPct(p), t=tPct(p); return `<i class="${k<ix?"past":k===ix?"on":""}" title="${esc(p.code+" "+p.name)}: ${f}% done, ${t}% of the time used" style="--f:${f}%;--t:${t}%"><b></b>${k===ix?"<u></u>":""}</i>`;}).join("");
-  {const c=MAIN[ix]; el("lx-phname").textContent=`${cur.name} · ${phPct(c)}% done`;}
-  el("lx-capnow").innerHTML=(d(cur.start)>today?"Next":"Now")+` · <b>${esc(cur.code)} ${esc(cur.name)}</b>`;
-  const nh=HARD.find(h=>h[2]&&d(h[2])>=today); if(nh){el("lx-c1").textContent=nh[1]; el("lx-c1s").textContent=`${daysTo(nh[2])} days · ${nh[0]}`;}
-  const counted=ITEMS.filter(countable), dn=counted.filter(i=>st(i.id)===2).length, pct=counted.length?Math.round(dn/counted.length*100):0;
-  el("lx-c2").textContent=pct+"%"; el("lx-c2b").style.width=Math.max(pct,2)+"%";
+  const el=id=>document.getElementById(id), done=its=>its.filter(i=>st(i.id)===2).length;
+  el("lx-sub").innerHTML=LX.filter(([,k])=>PH[k]).map(([l,k])=>{const its=phaseItems(k).filter(countable); return `<span>${esc(l)}</span><span>${done(its)}/${its.length}</span>`;}).join("");
+  const cur=curPhase(), ix=MAIN.indexOf(cur), soon=d(cur.start)>today, code=cur.code.replace("PH ","Phase ");
+  const pc=its=>its.length?Math.round(done(its)/its.length*100):0, phPct=p=>pc(phaseItems(p.k).filter(countable)), tPct=p=>Math.max(0,Math.min(100,Math.round((today-d(p.start))/(d(p.end)-d(p.start))*100)));
+  el("lx-seg").innerHTML=MAIN.map((p,k)=>{const f=phPct(p), t=tPct(p); return `<i class="${k===ix?"on":""}" title="${esc(p.code+" "+p.name)}: ${f}% done, ${t}% of the time used" style="--f:${f}%;--t:${t}%"><u></u><b></b></i>`;}).join("");
+  el("lx-phase").textContent=`${code}, ${cur.name}: ${phPct(cur)}% done`;
+  const nh=HARD.find(h=>h[2]&&d(h[2])>=today); el("lx-c1").parentElement.parentElement.hidden=!nh; if(nh){el("lx-c1").innerHTML=`${esc(nh[1])}<small>${daysTo(nh[2])} days · ${esc(nh[0])}</small>`;}
+  const all=ITEMS.filter(countable); el("lx-c2").innerHTML=`${pc(all)}% ${asc(pc(all),12)}<small>${done(all)} of ${all.length} items</small>`;
+  const n=daysTo(cur.start); el("hm-line").textContent=TEXT.homeLine+" "+(soon?`${code}, ${cur.name}, starts in ${n} day${n===1?"":"s"}.`:`Now in ${code}, ${cur.name}.`);
+  scene.setPhase&&scene.setPhase(ix);
 }
 const H={inbox:()=>ibUnread(),streak:()=>dailyStreak(),todayPct:()=>pctOf(today)??0,weekPct:()=>weekPct(),daysTo:s=>daysTo(s),curPhase:()=>curPhase(),monthsTo:s=>monthsTo(s),nextOpen:l=>nextOpen(l),st:id=>st(id),rv:id=>rv(id),countable:it=>countable(it),parts:()=>parts,sortedBuy:()=>sortedBuy(),fmtMon:m=>fmtMon(m)};
-function bwFit(){document.querySelectorAll("#deck .bw").forEach(c=>{const art=c.querySelector(".bw-art"), nm=c.querySelector(".bw-name"), mv=c.querySelector(".bw-moves"), body=c.querySelector(".bw-body"); if(!art||!nm||!mv||!body) return; const pad=Math.max(6,c.offsetHeight*.015), top=body.offsetTop+nm.offsetTop+nm.offsetHeight+pad, bot=body.offsetTop+mv.offsetTop-pad, h=bot-top; art.style.top=top+"px"; art.style.height=Math.max(0,h)+"px"; art.style.bottom="auto"; art.style.visibility=h<28?"hidden":"";});}
-addEventListener("resize",()=>requestAnimationFrame(bwFit)); try{document.fonts&&document.fonts.ready.then(()=>bwFit());}catch(e){}
-function renderDeck(){ requestAnimationFrame(bwFit);
+function renderHome(){
   renderLx();
-  const host=document.getElementById("deck"); if(!host) return;
-  host.innerHTML=DECK.map((c,i)=>{const [sl,sv]=c.st(H); const cost=n=>`<span class="bw-cost">${"<i></i>".repeat(n)}</span>`;
-    return `<button type="button" class="bw t-${c.k==="apply"||c.k==="start"?"red":i%2?"white":"black"}" data-go="${c.k}" style="--i:${i}" aria-label="${esc(c.n)}: open this section">
-      <span class="bw-glass"></span><span class="bw-tex"></span><span class="bw-art" aria-hidden="true">${ART[c.art]}</span>
-      <span class="bw-body">
-        <span class="bw-top"><span class="bw-stage">${esc(c.ty)}</span><span class="bw-hp"><small>${esc(sl)}</small><b>${esc(sv)}</b><i class="bw-type"></i></span></span>
-        <span class="bw-name">${esc(c.n)}${c.holo?"<em>ex</em>":""}</span>
-        <span class="bw-gap"></span>
-        <span class="bw-moves">${c.m.map((m,j)=>`<span class="bw-move"><span class="bw-mh">${cost(j+1)}<b>${esc(m[0])}</b><span class="bw-dmg">${esc(m[1](H))}</span></span><small>${esc(m[2])}</small></span>`).join("")}</span>
-        <span class="bw-wrr"><span><small>Weakness</small>${esc(c.w[0])} ×2</span><span><small>Resistance</small>${esc(c.w[1])}</span><span><small>Retreat</small>${esc(c.w[2])}</span></span>
-        <span class="bw-flavor">${esc(c.f)}</span>
-        <span class="bw-foot"><span>Illus. ${esc(PROFILE.name)}</span><span>${esc(PROFILE.code)} · ${String(i+1).padStart(3,"0")}/${String(DECK.length).padStart(3,"0")} <em class="bw-rar" aria-label="Black White rare"><i></i><i></i></em></span></span>
-      </span><span class="bw-sheen" aria-hidden="true"></span></button>`;}).join("");
+  const by=Object.fromEntries(BAYS.map(b=>[b.k,b])), read=(l,v,t="")=>`<span${t?` title="${esc(t)}"`:""}><b>${esc(v)}</b>${esc(l)}</span>`;
+  document.getElementById("rack").innerHTML=NAVG.map(([g,lead,ks])=>`<section class="bay"><div><h2>${g}</h2><p>${lead}</p></div><ul>${ks.map(k=>{const b=by[k]; return `<li><button type="button" class="mod" data-go="${k}"><span class="mod-n">${VNAME[k]}</span><span class="mod-f">${esc(b?b.f:NAVD[k]+".")}</span>${b?`<span class="mod-r">${read(...b.st(H))}${b.m.map(m=>read(m[0],m[1](H),m[2])).join("")}</span>`:""}</button></li>`;}).join("")}</ul></section>`).join("");
 }
-/* home: greeting first, then the deck; wheel/swipe moves the cards sideways */
-const HM={on:false,x:0,tx:0,max:0,raf:0,dealt:false,visits:0,timer:0,drag:null,moved:0};
-function hmGreeting(){const h=new Date().getHours(); return h<5?"Still up":h<12?"Good morning":h<17?"Good afternoon":h<22?"Good evening":"Good night";}
-function hmMeasure(){const r=document.getElementById("deck"), st=document.getElementById("hm-stage"); if(!r||!st) return; HM.sw=st.clientWidth; HM.cx=[...r.children].map(c=>c.offsetLeft+c.offsetWidth/2); HM.max=Math.max(0,r.scrollWidth-st.clientWidth); HM.tx=Math.min(HM.max,Math.max(0,HM.tx));}
-function homeMode(on){
-  const hm=document.getElementById("hm"); if(!hm) return;
-  document.documentElement.classList.toggle("on-home",on);
-  clearTimeout(HM.timer);
-  if(!on){HM.on=false; HM.dealt=false; hm.classList.remove("is-dealt","is-greeting"); cancelAnimationFrame(HM.raf); return;}
-  HM.on=true; HM.visits++; HM.x=HM.tx=0; HM.idx=0; HM.best=0; HM.dealt=false;
-  document.getElementById("hm-hello").textContent=hmGreeting()+", "+PROFILE.first+". Welcome back to";
-  const cur=curPhase(), days=daysTo(cur.start);
-  document.getElementById("hm-line").textContent=TEXT.homeLine+" "+(d(cur.start)>today?`${cur.code.replace("PH ","Phase ")} · ${cur.name} starts in ${days} day${days===1?"":"s"}.`:`You're in ${cur.code.replace("PH ","Phase ")} · ${cur.name}.`)+` Your deck is being dealt…`;
-  hm.classList.remove("is-dealt"); void hm.offsetWidth; hm.classList.add("is-greeting");
-  HM.timer=setTimeout(()=>{hm.classList.remove("is-greeting"); hm.classList.add("is-dealt"); HM.dealt=true; requestAnimationFrame(hmMeasure);},5000);
-  cancelAnimationFrame(HM.raf); HM.raf=requestAnimationFrame(hmTick);
-}
-function hmTick(){
-  if(!HM.on) return;
-  HM.x+=(HM.tx-HM.x)*(REDUCE?1:.18); if(Math.abs(HM.tx-HM.x)<.4) HM.x=HM.tx;
-  const r=document.getElementById("deck"), st=document.getElementById("hm-stage");
-  if(r&&st){ r.style.transform=`translate3d(${(-HM.x).toFixed(1)}px,0,0)`;
-    if(!HM.cx||HM.cx.length!==r.children.length) hmMeasure();
-    const w=HM.sw||st.clientWidth, mid=w/2; let best=0,bd=1e9;
-    (HM.cx||[]).forEach((cx,i)=>{const c=r.children[i]; const cc=cx-HM.x, off=(cc-mid)/w; if(Math.abs(cc-mid)<bd){bd=Math.abs(cc-mid); best=i;}
-      if(HM.dealt&&!REDUCE){const ry=(Math.max(-1,Math.min(1,off))*-26).toFixed(1); if(c.__ry!==ry){c.__ry=ry; c.style.setProperty("--ry",ry+"deg"); c.style.setProperty("--sc",(1-Math.min(1,Math.abs(off))*.14).toFixed(3)); c.style.setProperty("--sx",(50+off*120).toFixed(0)+"%");}}});
-    if(HM.best!==best||!HM.cntSet){HM.cntSet=1; HM.best=best; document.getElementById("hm-count").textContent=String(best+1).padStart(2,"0")+" / "+String(DECK.length).padStart(2,"0");}
-    if(HM.drag) HM.idx=best;
-    document.getElementById("hm-prog").style.width=(HM.max?HM.x/HM.max*100:0).toFixed(1)+"%";
-  }
-  if(HM.x!==HM.tx||HM.drag||!HM.dealt){HM.raf=requestAnimationFrame(hmTick);} else HM.raf=0;
-}
-function hmKick(){if(HM.on&&!HM.raf) HM.raf=requestAnimationFrame(hmTick);}
-function hmDealNow(){const hm=document.getElementById("hm"); if(!hm||HM.dealt) return; clearTimeout(HM.timer); hm.classList.remove("is-greeting"); hm.classList.add("is-dealt"); HM.dealt=true; hmMeasure(); hmKick();}
-const hmPush=dv=>{if(!HM.on) return; if(!HM.dealt){hmDealNow(); return;} hmMeasure(); HM.tx=Math.min(HM.max,Math.max(0,HM.tx+dv)); hmKick();};
-function hmGo(i){const r=document.getElementById("deck"), st=document.getElementById("hm-stage"); if(!r||!st||!r.children.length) return; hmMeasure(); HM.idx=Math.max(0,Math.min(r.children.length-1,i)); const c=r.children[HM.idx]; HM.tx=Math.min(HM.max,Math.max(0,c.offsetLeft+c.offsetWidth/2-st.clientWidth/2)); hmKick();}
-let hmAcc=0, hmLock=0;
-addEventListener("wheel",e=>{if(!HM.on) return; if(e.target.closest&&e.target.closest(".peek,.menu-overlay,.nav")) return; e.preventDefault(); if(!HM.dealt){hmDealNow(); return;} const dv=(Math.abs(e.deltaY)>=Math.abs(e.deltaX)?e.deltaY:e.deltaX)*(e.deltaMode===1?32:e.deltaMode===2?400:1); const now=performance.now(); if(HM.idx==null) HM.idx=HM.best||0;
-  if(Math.abs(dv)>=50){hmAcc=0; hmGo(HM.idx+(dv>0?1:-1)); hmLock=now+90; return;}
-  hmAcc+=dv; if(Math.abs(hmAcc)>=45&&now>hmLock){hmGo(HM.idx+(hmAcc>0?1:-1)); hmAcc=0; hmLock=now+300;}},{passive:false});
-addEventListener("keydown",e=>{if(!HM.on||e.target.closest("input,textarea,select")) return; const step=(document.querySelector(".bw")?.getBoundingClientRect().width||300)+36;
-  if(!HM.dealt){hmDealNow(); return;} if(HM.idx==null) HM.idx=HM.best||0; if(["ArrowDown","ArrowRight","PageDown"," "].includes(e.key)){e.preventDefault(); hmGo(HM.idx+1);} else if(["ArrowUp","ArrowLeft","PageUp"].includes(e.key)){e.preventDefault(); hmGo(HM.idx-1);} else if(e.key==="Home"){hmGo(0);} else if(e.key==="End"){hmGo(1e3);}});
-addEventListener("touchstart",e=>{if(!HM.on) return; const t=e.touches[0]; HM.drag={x:t.clientX,y:t.clientY}; HM.moved=0;},{passive:true});
-addEventListener("touchmove",e=>{if(!HM.on||!HM.drag) return; const t=e.touches[0], dx=HM.drag.x-t.clientX, dy=HM.drag.y-t.clientY; HM.drag={x:t.clientX,y:t.clientY}; HM.moved+=Math.abs(dx)+Math.abs(dy); e.preventDefault(); hmPush((Math.abs(dy)>Math.abs(dx)?dy:dx)*1.6);},{passive:false});
-addEventListener("touchend",()=>{if(HM.on&&HM.drag&&HM.dealt) hmGo(HM.best||0); HM.drag=null;},{passive:true});
-document.addEventListener("click",e=>{if(HM.on&&HM.moved>12&&e.target.closest(".bw")){e.stopPropagation(); e.preventDefault(); HM.moved=0;}},true);
-addEventListener("resize",()=>{if(HM.on){hmMeasure(); HM.cntSet=0; [...document.querySelectorAll("#deck .bw")].forEach(c=>c.__ry=null); hmKick();}});
 
 function renderLearn(){
   const out=TRACKS.filter(t=>!lTrack.value||t.k===lTrack.value).map(t=>{const rs=RES.filter(r=>r.track===t.k&&(!on(lFree)||r.cost==="Free")&&(!on(lPaid)||r.cost==="Paid")&&(!on(lBest)||r.best)); if(!rs.length) return "";
@@ -382,19 +385,19 @@ function renderLearn(){
 }
 
 function renderCred(){
-  document.getElementById("cred").innerHTML=CREDS.map(t=>`<div class="tier"><div class="tier-h"><h2>${t.tier}</h2><span>${esc(t.lead)}</span></div><div class="cred-grid">${t.items.map(c=>`<article class="cred glass"><h3><a href="${safeUrl(c.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(c.name)} ↗</a></h3><dl><dt>By</dt><dd>${esc(c.by)}</dd><dt>Evaluated</dt><dd>${esc(c.how)}</dd><dt>When</dt><dd>${esc(c.when)}</dd><dt>Cost</dt><dd>${esc(c.cost)}</dd><dt>Value</dt><dd><span class="value" role="img" aria-label="Value ${c.val} of 5">${[1,2,3,4,5].map(n=>`<i class="${n<=c.val?"on":""}"></i>`).join("")}</span></dd></dl><p style="margin:0;font-size:14px;color:var(--muted)">${esc(c.why)}</p></article>`).join("")}</div></div>`).join("")+(TEXT.credNote?`<div class="note glass">${safeHtml(TEXT.credNote)}</div>`:"");
+  document.getElementById("cred").innerHTML=CREDS.map(t=>`<div class="tier"><div class="tier-h"><h2>${t.tier}</h2><span>${esc(t.lead)}</span></div><div class="cred-grid">${t.items.map(c=>`<article class="cred glass"><h3><a href="${safeUrl(c.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(c.name)}</a></h3><dl><dt>By</dt><dd>${esc(c.by)}</dd><dt>Evaluated</dt><dd>${esc(c.how)}</dd><dt>When</dt><dd>${esc(c.when)}</dd><dt>Cost</dt><dd>${esc(c.cost)}</dd><dt>Value</dt><dd><span class="value" role="img" aria-label="Value ${c.val} of 5">${[1,2,3,4,5].map(n=>`<i class="${n<=c.val?"on":""}"></i>`).join("")}</span></dd></dl><p style="margin:0;font-size:14px;color:var(--muted)">${esc(c.why)}</p></article>`).join("")}</div></div>`).join("")+(TEXT.credNote?`<div class="note glass">${safeHtml(TEXT.credNote)}</div>`:"");
 }
 
 function renderPort(){
   const {links:CHL,channels:ch,readme:tpl,docs:cv}=PORT;
-  document.getElementById("port").innerHTML=`<div class="chan-grid">${ch.map(c=>`<article class="chan glass"><span class="k">${c.k}</span><h3>${c.h}</h3><ul>${c.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="lks">${(CHL[c.h]||[]).map(([t,u])=>`<a class="lk" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div><div class="cad">${esc(c.cad)}</div></article>`).join("")}</div>
-  <div class="sec-h"><h2>README template</h2><small>Copy into every project repo</small></div><pre class="tpl glass">${esc(tpl)}</pre>
+  document.getElementById("port").innerHTML=`<div class="chan-grid">${ch.map(c=>`<article class="chan glass"><span class="k">${c.k}</span><h3>${c.h}</h3><ul>${c.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="lks">${(CHL[c.h]||[]).map(([t,u])=>`<a class="lk" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div><div class="cad">${esc(c.cad)}</div></article>`).join("")}</div>
+  <div class="sec-h"><h2>README template</h2><small>Copy into every project repo</small></div><pre class="tpl glass" tabindex="0">${esc(tpl)}</pre>
   <div class="sec-h"><h2>Application documents</h2><small>What turns the portfolio into an offer</small></div><div class="cv-grid">${cv.map(([a,b])=>`<div class="cv glass"><b>${a}</b><span>${esc(b)}</span></div>`).join("")}</div>`;
 }
 
 function renderApply(){
   const {countries:C,timeline:T}=APPLY;
-  document.getElementById("apply").innerHTML=`<div class="country-grid">${C.map(c=>`<article class="country glass ph-${esc(c.ph)}"><div class="flagline"><h3>${esc(c.n)}</h3><span class="role">${esc(c.role)}</span></div><ul>${c.li.map(x=>`<li>${safeHtml(x)}</li>`).join("")}</ul><div class="uni">${esc(c.uni)}</div><div class="tags">${c.links.map(([a,u])=>`<a class="tag" href="${safeUrl(u)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(a)} ↗</a>`).join("")}</div></article>`).join("")}</div>
+  document.getElementById("apply").innerHTML=`<div class="country-grid">${C.map(c=>`<article class="country glass ph-${esc(c.ph)}"><div class="flagline"><h3>${esc(c.n)}</h3><span class="role">${esc(c.role)}</span></div><ul>${c.li.map(x=>`<li>${safeHtml(x)}</li>`).join("")}</ul><div class="uni">${esc(c.uni)}</div><div class="tags">${c.links.map(([a,u])=>`<a class="tag" href="${safeUrl(u)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(a)}</a>`).join("")}</div></article>`).join("")}</div>
   <div class="sec-h"><h2>Application timeline</h2><small>Diamond markers are hard deadlines</small></div>
   <div class="timeline glass">${T.map(([w,t,id,ph,h])=>`<div class="tl ph-${esc(ph)} ${h?"hard":""}" data-open="${esc(id)}" style="cursor:pointer"><span class="d">${esc(w)}</span><span class="m"></span><span class="t"><b>${esc(t)}</b><span>${esc(id)} · ${STATUS[st(id)]}</span></span></div>`).join("")}</div>`;
 }
@@ -423,7 +426,7 @@ function flushNotes(){clearTimeout(noteTimer); if(!openId||!canWrite) return; co
 const VR={mission:()=>renderMission(),tracker:()=>{renderTracker(); renderStats(); trackerHint();},board:()=>renderBoard(),plan:()=>renderPlan(),apply:()=>renderApply(),skills:()=>renderSkills(),books:()=>renderBooks(),parts:()=>renderParts(),learn:()=>renderLearn(),cred:()=>renderCred(),port:()=>renderPort(),community:()=>renderCommunity(),daily:()=>renderDaily()};
 const VDIRTY=new Set(Object.keys(VR));
 function renderView(v){ if(VR[v]&&VDIRTY.has(v)){VDIRTY.delete(v); VR[v]();} }
-function renderAll(){renderDeck(); Object.keys(VR).forEach(v=>VDIRTY.add(v)); renderView(currentView); if(openId&&!peek.hidden) fillPeek();}
+function renderAll(){renderHome(); Object.keys(VR).forEach(v=>VDIRTY.add(v)); renderView(currentView); if(openId&&!peek.hidden) fillPeek();}
 function setSync(onl,text){document.getElementById("syncdot").className="dot"+(onl?" on":""); document.getElementById("synctext").textContent=text;}
 function applyReadOnly(){document.getElementById("readonly").hidden=canWrite; renderAll();}
 
@@ -435,50 +438,9 @@ function paintToggle(){const dark=currentTheme()==="dark"; document.getElementBy
 document.getElementById("mode").addEventListener("click",()=>{const n=currentTheme()==="dark"?"light":"dark"; root.setAttribute("data-theme",n); try{localStorage.setItem(PROFILE.key+"-theme",n);}catch(e){} paintToggle();});
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintToggle);}catch(e){}
 
-
-/* ---------- editorial behaviour ---------- */
-const legsEl=document.getElementById("legs");
-document.getElementById("m-prev").addEventListener("click",()=>legsEl.scrollBy({left:-legsEl.clientWidth*.8,behavior:REDUCE?"auto":"smooth"}));
-document.getElementById("m-next").addEventListener("click",()=>legsEl.scrollBy({left:legsEl.clientWidth*.8,behavior:REDUCE?"auto":"smooth"}));
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]"); if(g) show(g.dataset.go);});
 document.getElementById("foot-nav").innerHTML=VIEWS.map(([k,n])=>`<button type="button" data-go="${k}">${n}</button>`).join("");
 document.getElementById("to-top").addEventListener("click",()=>window.scrollTo({top:0,behavior:REDUCE?"auto":"smooth"}));
-// scroll reveals: only elements below the first screen start hidden
-let io=null;
-function armReveals(root){
-  if(REDUCE||!("IntersectionObserver" in window)) return;
-  if(!io) io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.remove("pre"); io.unobserve(en.target);}}),{rootMargin:"0px 0px -8% 0px"});
-  root.querySelectorAll(".rv").forEach(el=>{ if(el.getBoundingClientRect().top>innerHeight*.92){el.classList.add("pre"); io.observe(el);} });
-}
-window.armReveals=armReveals;
-// loader
-(function(){const L=document.getElementById("loader"), P=document.getElementById("loader-pct"); if(!L) return;
-  if(REDUCE){L.remove(); return;}
-  let p=0; const mark=L.querySelector(".mark");
-  const tick=setInterval(()=>{p=Math.min(100,p+(TOUCH?50:Math.ceil(Math.random()*9))); P.textContent=p+"%"; mark.style.setProperty("--p",p+"%"); if(p>=100){clearInterval(tick); setTimeout(()=>{L.classList.add("done"); setTimeout(()=>L.remove(),TOUCH?320:800);},TOUCH?40:180);}},45);
-})();
-
-
-/* ---------- scroll parallax for page layers ---------- */
-(function(){ if(REDUCE) return;
-  const sel=".jj-hero .name,.big-line,.statement p,.manifesto,.moment .mnum,.shot .frame b,.carousel-head h2,.view-head h1,.dom > h2,.res-group > h2";
-  let ticking=false;
-  function run(){ ticking=false; const vh=innerHeight;
-    document.querySelectorAll(".view:not([hidden]) :is("+sel+")").forEach(el=>{
-      const r=el.getBoundingClientRect(); if(r.bottom<-200||r.top>vh+200) return;
-      const off=(r.top+r.height/2-vh/2)/vh; // -1..1 around screen centre
-      const k=el.matches(".big-line,.jj-hero .name")?-60:el.matches(".mnum,.shot .frame b")?-40:-24;
-      const x=el.matches(".big-line")?off*-40:0;
-      el.style.transform=`translate3d(${x.toFixed(1)}px,${(off*k).toFixed(1)}px,0)`; el.dataset.par="";
-    });
-    document.querySelectorAll(".view:not([hidden]) .shot .frame").forEach(f=>{const r=f.getBoundingClientRect(); f.style.setProperty("--py",((r.top-innerHeight/2)*-.15).toFixed(1)+"px");});
-  }
-  const req=()=>{ if(!ticking){ticking=true; requestAnimationFrame(run);} };
-  addEventListener("scroll",req,{passive:true}); addEventListener("resize",req);
-  window.parallaxRefresh=req; setTimeout(req,50);
-})();
-
-
 /* ---------- tracker statistic + goals ---------- */
 function renderStats(){
   const g=document.getElementById("goals"); if(!g) return;
@@ -486,7 +448,7 @@ function renderStats(){
   const cur=MAIN.findIndex(p=>d(p.start)<=today&&today<=d(p.end)); const startIx=Math.max(0,cur<0?MAIN.findIndex(p=>d(p.start)>today):cur);
   const pick=MAIN.slice(startIx,startIx+4).length===4?MAIN.slice(startIx,startIx+4):MAIN.slice(-4);
   g.innerHTML=pick.map(p=>{const its=phaseItems(p.k).filter(countable), dn=its.filter(i=>st(i.id)===2).length, pct=its.length?Math.round(dn/its.length*100):0;
-    return `<button type="button" class="goal glass ph-${esc(p.k)}" data-phase="${esc(p.k)}"><b>${pct}%</b><div class="tbar" role="img" aria-label="${pct}% done"><i style="width:${pct}%"></i></div><span>${esc(p.name)} · ${dn}/${its.length}</span></button>`;}).join("");
+    return `<button type="button" class="goal glass ph-${esc(p.k)}" data-phase="${esc(p.k)}"><span>${esc(p.name)}</span><b>${pct}%</b>${asc(pct,30)}</button>`;}).join("");
   // monthly cumulative series
   const months=[]; for(let y=2026,m=9;y<2029||(y===2029&&m<=6);m++){if(m>11){m=0;y++;} months.push([y,m]); if(y===2029&&m===6) break;}
   const counted=ITEMS.filter(countable), N=Math.max(1,counted.length);
@@ -511,107 +473,20 @@ function renderStats(){
 }
 document.addEventListener("click",e=>{const b=e.target.closest(".goal[data-phase]"); if(b){fPhase.value=b.dataset.phase; renderTracker();}});
 
-/* WebGL flight scene */
+/* ---------- the live screen: a drone in ASCII, one gate per phase (built from scene/) ---------- */
 scene=(function(){
-  const api={}; const canvas=document.getElementById("scene");
-  const init=()=>{
-  if(!window.THREE){canvas.hidden=true; return api;}
-  let renderer; try{renderer=new THREE.WebGLRenderer({canvas,antialias:!LITE,powerPreference:TOUCH?"default":"low-power"});}catch(e){canvas.hidden=true; return api;}
-  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const DPR=window.devicePixelRatio||1; renderer.setPixelRatio(TOUCH?Math.min(DPR,Math.max(1,Math.min(LITE?1.5:2,Math.sqrt((LITE?2.0e6:3.2e6)/Math.max(1,innerWidth*innerHeight))))):Math.min(DPR,1.75));
-  const S=new THREE.Scene(), cam=new THREE.PerspectiveCamera(55,1,0.1,400);
-  S.fog=new THREE.Fog(0x000000,28,130);
-  const css=n=>getComputedStyle(root).getPropertyValue(n).trim();
-  const col=n=>{const c=new THREE.Color(); const v=css(n); try{ if(v) c.set(v.startsWith("rgba")?v.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/,"rgb($1,$2,$3)"):v);}catch(e){} return c;};
-  const P=[[-60,6,10],[-40,10,-6],[-20,4,8],[0,12,-4],[20,6,10],[40,14,-8],[60,8,6]].map(a=>new THREE.Vector3(...a));
-  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-82,4,0),...P,new THREE.Vector3(82,10,0)]);
-  const pathMat=new THREE.LineDashedMaterial({dashSize:1.2,gapSize:.9,transparent:true,opacity:.5});
-  const path=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(600)),pathMat); path.computeLineDistances(); S.add(path);
-  const loopCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-82,4,0),...P,new THREE.Vector3(82,10,0),new THREE.Vector3(98,14,-14),new THREE.Vector3(72,20,-30),new THREE.Vector3(30,17,-36),new THREE.Vector3(-12,22,-32),new THREE.Vector3(-52,15,-36),new THREE.Vector3(-90,11,-24),new THREE.Vector3(-100,7,-9)],true,"centripetal");
-  const retPts=loopCurve.getSpacedPoints(900).filter(v=>v.z<-6||v.x>84||v.x<-84); const retPath=new THREE.Line(new THREE.BufferGeometry().setFromPoints(retPts),new THREE.LineDashedMaterial({dashSize:.8,gapSize:1.4,transparent:true,opacity:.22})); retPath.computeLineDistances(); S.add(retPath);
-  const ringVars=["--accent","--blue","--good","--crit","--accent","--blue","--good"];
-  const rings=P.map((p,i)=>{const g=new THREE.Group(); const m=new THREE.MeshBasicMaterial({transparent:true,opacity:.85}); const m2=new THREE.MeshBasicMaterial({transparent:true,opacity:.3});
-    g.add(new THREE.Mesh(new THREE.TorusGeometry(3.2,.08,8,80),m), new THREE.Mesh(new THREE.TorusGeometry(3.9,.03,6,80),m2));
-    g.position.copy(p); const t=curve.getTangent((i+1)/(P.length+1)); g.lookAt(p.clone().add(t)); S.add(g); return {g,m,m2,v:ringVars[i]};});
-  const grid=new THREE.GridHelper(400,100); grid.position.y=-6; grid.material.transparent=true; grid.material.opacity=.18; S.add(grid);
-  const N=reduce||LITE?320:TOUCH?600:1400, pos=new Float32Array(N*3); for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*260;pos[i*3+1]=Math.random()*60-4;pos[i*3+2]=(Math.random()-.5)*160;}
-  const pg=new THREE.BufferGeometry(); pg.setAttribute("position",new THREE.BufferAttribute(pos,3));
-  const pm=new THREE.PointsMaterial({size:.18,transparent:true,opacity:.6}); const pts=new THREE.Points(pg,pm); S.add(pts);
-  const drone=new THREE.Group(); const lineMat=new THREE.LineBasicMaterial(); const fillMat=new THREE.MeshBasicMaterial({transparent:true,opacity:.2});
-  const addEdges=(geo,x=0,y=0,z=0,ry=0)=>{const m=new THREE.Mesh(geo,fillMat); m.position.set(x,y,z); m.rotation.y=ry; const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),lineMat); e.position.copy(m.position); e.rotation.copy(m.rotation); drone.add(m,e);};
-  addEdges(new THREE.BoxGeometry(1.1,.32,1.1)); addEdges(new THREE.BoxGeometry(3.6,.08,.16),0,0,0,Math.PI/4); addEdges(new THREE.BoxGeometry(3.6,.08,.16),0,0,0,-Math.PI/4);
-  const props=[]; const propMat=new THREE.MeshBasicMaterial({transparent:true,opacity:.5,side:THREE.DoubleSide});
-  [[1.27,1.27],[-1.27,1.27],[1.27,-1.27],[-1.27,-1.27]].forEach(([x,z])=>{const ring=new THREE.Mesh(new THREE.RingGeometry(.15,.62,24),propMat); ring.rotation.x=-Math.PI/2; ring.position.set(x,.14,z); drone.add(ring); const blade=new THREE.Mesh(new THREE.BoxGeometry(1.2,.02,.08),fillMat); blade.position.set(x,.16,z); drone.add(blade); props.push(blade);});
-  drone.scale.setScalar(1.2); S.add(drone);
-  api.recolor=()=>{const bg=col("--bg"), fg=col("--fg"); renderer.setClearColor(bg,1); S.fog.color.copy(bg);
-    pathMat.color.copy(fg); pm.color.copy(fg); grid.material.color=col("--faint"); lineMat.color.copy(fg); fillMat.color.copy(col("--accent")); propMat.color.copy(col("--accent"));
-    rings.forEach(r=>{const c=col(r.v); r.m.color.copy(c); r.m2.color.copy(c);});
-    const dark=currentTheme()==="dark"; pm.opacity=dark?.6:.35; pathMat.opacity=dark?.5:.42; grid.material.opacity=dark?.16:.24; if(reduce) draw();};
-  const curIdx=(()=>{const i=MAIN.findIndex(p=>d(p.start)<=today&&today<=d(p.end)); if(i>=0) return i; const n=MAIN.findIndex(p=>d(p.start)>today); return n<0?6:n;})();
-  const VIEWT={inbox:.25,start:.06,daily:.23,console:.97,tracker:.18,board:.28,plan:.38,learn:.48,books:.515,parts:.545,cred:.575,skills:.66,community:.74,port:.83,apply:.93};
-  const home=(curIdx+1)/(P.length+1);
-  let targetT=home, t=home, roam=true, clock=0;
-  let boost=0, currentViewKey="home", lastU=0, loopU=0; const LOOP=300;
-  const BG=()=>{let m=PROFILE.bg||"loop"; try{m=localStorage.getItem(PROFILE.key+"-bg")||m;}catch(e){} return m;};
-  let loopMode=true, onHome=true;
-  api.bgMode=BG;
-  api.loopU=()=>loopU; api.setView=v=>{currentViewKey=v; onHome=v==="home"; roam=v==="mission"; loopMode=onHome||BG()==="loop"; canvas.style.opacity=BG()==="off"&&!onHome?"0":""; targetT=roam?home:loopMode?t:VIEWT[v]; boost=1; if(reduce){t=targetT; place(1); draw();}};
-  const mouse={x:0,y:0}; addEventListener("pointermove",e=>{mouse.x=e.clientX/innerWidth-.5; mouse.y=e.clientY/innerHeight-.5;},{passive:true});
-  function resize(){const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); if(reduce) draw();}
-  const camPos=new THREE.Vector3(), look=new THREE.Vector3(), up=new THREE.Vector3(0,1,0);
-  let lastSY=window.scrollY, vel=0, spS=0;
-  const sm={off:-.33,df:1};
-  function place(dt){
-    sm.df+=((onHome?1:1.8)-sm.df)*Math.min(1,dt*2.2);
-    const maxS=Math.max(1,document.documentElement.scrollHeight-innerHeight), sp=Math.min(1,Math.max(0,window.scrollY/maxS));
-    const loop=loopMode; let u=0, wrapped=false;
-    if(loop){u=((Date.now()/1000)%LOOP)/LOOP; loopU=u; wrapped=false; lastU=u; spS=u;} else spS+=(sp-spS)*(reduce?1:Math.min(1,dt*4));
-    const dy=window.scrollY-lastSY; lastSY=window.scrollY; vel+=((dt>0?dy/dt:0)-vel)*Math.min(1,dt*6); const v=loop?Math.sin(u*Math.PI*6)*.25:Math.max(-1,Math.min(1,vel/2500));
-    // scroll flies the drone along its path: the home page spans the whole route, other pages a stretch around their waypoint
-    const back=false;
-    if(loop){}
-    else if(roam) targetT=Math.max(.04,home-.06)+spS*Math.min(.9,.95-home+.06)+(reduce?0:Math.sin(clock*.6)*.015);
-    else targetT=VIEWT[currentViewKey]+(spS-.5)*.14;
-    boost=Math.max(0,boost-dt*.7); const ease=1.6+boost*2.6; if(!loop) t+=(targetT-t)*(reduce?1:Math.min(1,dt*ease)); t=Math.min(.985,Math.max(.015,t));
-    const p=loop?loopCurve.getPointAt(u):curve.getPointAt(t), tan=loop?loopCurve.getTangentAt(u):curve.getTangentAt(t);
-    drone.position.copy(p); drone.position.y+=Math.sin(clock*3)*.15;
-    const fw=back?-1:1; drone.lookAt(p.clone().add(new THREE.Vector3(tan.x*fw,0,tan.z*fw))); drone.rotateZ(-tan.y*.6*fw); drone.rotateX(v*.45);
-    const side=new THREE.Vector3().crossVectors(tan,up).normalize();
-    // camera orbits the drone as you scroll
-    // ten 30-second shots, blended at the joins: orbit, chase, side track, crane, hover reveal, low front, return chase, fast orbit, wide high, close side
-    const SH=[[l=>-.35+l*Math.PI,10,4],[l=>Math.PI/2,9,3],[l=>0,22,7],[l=>l*Math.PI*.8,14,16],[l=>Math.PI*.2+l*Math.PI*1.2,18,9],[l=>-Math.PI/2,9,-.5],[l=>Math.PI/2,10,4],[l=>l*Math.PI*2,12,5],[l=>Math.PI/4,26,12],[l=>Math.PI*(1-.35/Math.PI)+l*.0,9,2.5]];
-    const shot=(k,l)=>{const s=SH[(k+10)%10]; return [s[0](l),s[1],s[2]];};
-    let la=0,ld=10,lh=4; if(loop){const k=Math.floor(u*10), l=u*10-k, cur=shot(k,l), nx=shot(k+1,0), b=l>.82?(l-.82)/.18:0, sb=b*b*(3-2*b); la=cur[0]+(nx[0]-cur[0])*sb; ld=cur[1]+(nx[1]-cur[1])*sb; lh=cur[2]+(nx[2]-cur[2])*sb;}
-    const a=loop?la:spS*Math.PI*1.1-.35, near=!loop&&roam&&window.scrollY<innerHeight*.8?1:0, dist=(loop?ld*sm.df:near?8:15)*(innerWidth<innerHeight?1.7:innerWidth<900?1.3:1);
-    const dir=side.clone().multiplyScalar(Math.cos(a)).addScaledVector(tan,-Math.sin(a)).normalize();
-    camPos.copy(p).addScaledVector(dir,dist); camPos.y+=(loop?lh:(near?2.5:5)+Math.sin(spS*Math.PI)*6)-mouse.y*4; camPos.addScaledVector(tan,mouse.x*5);
-    drone.scale.setScalar(drone.scale.x+((loop&&onHome?1.6:1.3)-drone.scale.x)*Math.min(1,dt*2));
-    sm.off+=(((loop&&onHome)?-.33:0)-sm.off)*Math.min(1,dt*2.2); if(Math.abs(sm.off)>.001) cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*sm.off,innerWidth,innerHeight); else if(cam.view&&cam.view.enabled) cam.clearViewOffset();
-    
-    if(reduce||wrapped){cam.position.copy(camPos); look.copy(p);} else {cam.position.lerp(camPos,Math.min(1,dt*1.8)); look.lerp(p,Math.min(1,dt*2.2));}
-    cam.lookAt(look);
-    // depth layers move at different speeds
-    pts.position.y=-spS*30; pts.position.x=-spS*20; grid.position.z=(spS*60)%4; grid.position.y=-6-spS*3;
-    rings.forEach((r,i)=>{const pass=loop?Math.max(0,1-r.g.position.distanceTo(p)/9):0; r.g.rotation.z=(loop?clock*.15:spS*Math.PI)*(i%2?1:-1)*.6; r.g.scale.setScalar((i===curIdx&&!reduce?1+Math.sin(clock*4)*.05:1)+pass*.35); r.m.opacity=Math.min(1,(i===curIdx?1:.65)+pass);});
-  }
-  const draw=()=>renderer.render(S,cam);
-  if(reduce) addEventListener("scroll",()=>{place(1);draw();},{passive:true});
-  addEventListener("resize",resize); resize(); api.recolor();
-  cam.position.set(home*0,10,30); place(1); cam.position.copy(camPos); look.copy(drone.position); cam.lookAt(look); draw();
-  { let last=performance.now(), running=!document.hidden;
-    let FI=LITE?1000/24:TOUCH?1000/30:0; let lastDraw=0; const PR0=renderer.getPixelRatio(); let gE=0,gN=0,gL=0;
-    const frame=now=>{ if(!running) return; if(FI&&now-lastDraw<FI-2){requestAnimationFrame(frame); return;} lastDraw=now; const dt=Math.min(.08,(now-last)/1000); last=now; if(reduce&&!loopMode){requestAnimationFrame(frame); return;} clock+=dt; props.forEach((b,i)=>b.rotation.y+=dt*(i%2?-38:38)); pts.rotation.y+=dt*.004; const t0=performance.now(); place(dt); draw(); const c=performance.now()-t0; gE=gN?gE*.9+c*.1:c; if(++gN>40&&gE>(TOUCH?16:24)&&gL<3){gL++; gN=0; if(gL<3){renderer.setPixelRatio(Math.max(Math.min(1,PR0),PR0*(gL===1?.8:.65))); resize();} else FI=Math.max(FI,1000/15);} requestAnimationFrame(frame); };
-    document.addEventListener("visibilitychange",()=>{running=!document.hidden; if(running){last=performance.now(); requestAnimationFrame(frame);}});
-    requestAnimationFrame(frame);
-  }
-  api.setView&&api.setView(currentView);
-  };
-  // three.js (about 600 KB) isn't part of the first load: it comes once the page is drawn and the browser is idle.
-  // Under reduced motion or Save-Data there is no 3D background at all. The single-file build has it inline.
-  if(REDUCE||(navigator.connection&&navigator.connection.saveData)){canvas.hidden=true; return api;}
-  const start=()=>{ if(window.THREE){init(); return;}
-    const s=document.createElement("script"); s.src="vendor/three.min.js"; s.onload=init; s.onerror=()=>{canvas.hidden=true;}; document.head.appendChild(s); };
-  const idle=()=>(window.requestIdleCallback||(f=>setTimeout(f,200)))(start,{timeout:2500});
+  const stage=document.getElementById("stage"), api={}; let flight=null, view="home", phase=0;
+  api.setView=v=>{view=v; let bg="loop"; try{bg=localStorage.getItem(PROFILE.key+"-bg")||PROFILE.bg||bg;}catch(e){} stage.hidden=v!=="home"&&bg==="off"; flight&&flight.setView(v);};
+  api.setPhase=i=>{phase=i; flight&&flight.setPhase(i);};
+  api.recolor=()=>{flight&&flight.setDark(currentTheme()==="dark");};
+  // Under reduced motion or Save-Data, or without WebGL 2, a still picture of the same scene stands in (css .stage::after).
+  if(REDUCE||(navigator.connection&&navigator.connection.saveData)) return api;
+  const init=()=>{ const probe=document.createElement("canvas").getContext("webgl2"); if(!probe||!window.FlightScene) return; const lose=probe.getExtension("WEBGL_lose_context"); if(lose) lose.loseContext();
+    FlightScene.create({stage,phases:MAIN,now:phase,dark:currentTheme()==="dark",view,touch:TOUCH,font:'"JetBrains Mono", ui-monospace, monospace',onFirstFrame:()=>stage.classList.add("is-live"),onLost:()=>stage.classList.remove("is-live")})
+      .then(f=>{flight=f; f.setView(view); f.setPhase(phase); f.setDark(currentTheme()==="dark");},e=>console.warn("The live screen could not start; the still picture stays.",e)); };
+  // The scene (three.js and the model) isn't part of the first load: it comes once the page is drawn. The single file has it inline.
+  const start=()=>{ if(window.FlightScene){init(); return;} const s=document.createElement("script"); s.src="vendor/scene.js"; s.onload=init; document.head.appendChild(s); };
+  const idle=()=>(window.requestIdleCallback||(f=>setTimeout(f,200)))(start,{timeout:1500});
   if(document.readyState==="complete") idle(); else addEventListener("load",idle,{once:true});
   return api;
 })();
@@ -627,9 +502,7 @@ const m2hm=m=>String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padSt
 
 /* ---------- fill personal text from data ---------- */
 document.querySelectorAll("[data-t]").forEach(el=>{const v=TEXT[el.dataset.t]; if(v!=null) el.innerHTML=safeHtml(v);});
-(function(){const h=document.getElementById("hm-name"); if(!h) return; const w=(PROFILE.titleWords||[PROFILE.title]).filter(Boolean); let n=0;
-  h.setAttribute("aria-label",PROFILE.title||w.join(" ")); h.dataset.text=w.join("\n");
-  h.innerHTML=w.map((word,i)=>`<span class="hm-w${i?" j":""}">${[...word].map(ch=>`<span style="--l:${n++}">${esc(ch)}</span>`).join("")}</span>`).join("");})();
+document.getElementById("hm-name").innerHTML=(PROFILE.titleWords||[PROFILE.title]).filter(Boolean).map(w=>`<span>${esc(w)}</span>`).join(" ");
 
 /* ---------- daily data: {"YYYY-MM-DD":{s:{slotIndex:activityIndex},u:timestamp}} ---------- */
 let daily={};
@@ -669,10 +542,10 @@ function renderDaily(){
   document.getElementById("dl-today").disabled=+dlWeek===+weekStartOf(today);
   document.getElementById("dl-brushes").innerHTML=(DAILY.acts||[]).map(([nm,c],i)=>`<button type="button" class="dl-brush" role="radio" aria-checked="${i===dlBrush}" data-b="${i}" style="--c:${esc(c)}"><i></i>${esc(nm)}</button>`).join("");
   const plans=days.map(planFor);
-  let h=`<div class="dl-corner"></div>`+days.map(dt=>{const now=+dt===+today; return `<div class="dl-dh${now?" now":""}" role="columnheader"><b>${DN[dt.getDay()]}</b><span>${dt.getDate()}</span></div>`;}).join("");
+  let h=`<div class="dl-corner"></div>`+days.map(dt=>{const now=+dt===+today; return `<div class="dl-dh${now?" now":""}" ><b>${DN[dt.getDay()]}</b><span>${dt.getDate()}</span></div>`;}).join("");
   for(let r=0;r<n;r++){
     const t=base+r*sm, lbl=t%60===0?m2hm(t):"";
-    h+=`<div class="dl-t${t%60===0?" hr":""}" role="rowheader">${lbl}</div>`;
+    h+=`<div class="dl-t${t%60===0?" hr":""}">${lbl}</div>`;
     days.forEach((dt,c)=>{const k=iso(dt), a=((daily[k]||{}).s||{})[r], p=plans[c][r], fut=dt>today;
       h+=`<button type="button" class="dl-c${a!=null?" on":""}${p!=null?" plan":""}${t%60===0?" hr":""}${+dt===+today?" now":""}" data-d="${k}" data-r="${r}" ${fut||!canWrite?"disabled":""} style="${a!=null?`--c:${esc(actColor(a))};`:""}${p!=null?`--p:${esc(actColor(p))}`:""}" aria-pressed="${a!=null}" aria-label="${DN[dt.getDay()]} ${dt.getDate()} ${MN[dt.getMonth()]}, ${m2hm(t)}${a!=null?", "+esc((DAILY.acts[a]||["Done"])[0]):""}${p!=null?" (planned)":""}"></button>`;});
   }
@@ -754,7 +627,7 @@ function paintCell(btn,on){
     const cur=((daily[b.dataset.d]||{}).s||{})[b.dataset.r]; dlPaint=!(cur!=null&&+cur===dlBrush); paintCell(b,dlPaint);
     try{grid.setPointerCapture(ev.pointerId);}catch(e){}});
   grid.addEventListener("pointermove",ev=>{if(dlPaint==null) return; const el=document.elementFromPoint(ev.clientX,ev.clientY), b=el&&el.closest&&el.closest(".dl-c"); if(!b||b.disabled) return; const cur=((daily[b.dataset.d]||{}).s||{})[b.dataset.r]; if(dlPaint?!(cur!=null&&+cur===dlBrush):cur!=null) paintCell(b,dlPaint);});
-  const end=()=>{if(dlPaint==null) return; dlPaint=null; saveDaily(); renderDailyScore([...Array(7)].map((_,i)=>addDays(dlWeek,i))); renderDailyChart(); renderDailyYear(); renderDeck();};
+  const end=()=>{if(dlPaint==null) return; dlPaint=null; saveDaily(); renderDailyScore([...Array(7)].map((_,i)=>addDays(dlWeek,i))); renderDailyChart(); renderDailyYear(); renderHome();};
   grid.addEventListener("pointerup",end); grid.addEventListener("pointercancel",end);
   grid.addEventListener("keydown",ev=>{const b=ev.target.closest(".dl-c"); if(!b||b.disabled) return; if(ev.key===" "||ev.key==="Enter"){ev.preventDefault(); const cur=((daily[b.dataset.d]||{}).s||{})[b.dataset.r]; paintCell(b,!(cur!=null&&+cur===dlBrush)); saveDaily(); renderDailyScore([...Array(7)].map((_,i)=>addDays(dlWeek,i))); renderDailyChart(); renderDailyYear();}});
   document.getElementById("dl-brushes").addEventListener("click",ev=>{const b=ev.target.closest(".dl-brush"); if(!b) return; dlBrush=+b.dataset.b; document.querySelectorAll(".dl-brush").forEach(x=>x.setAttribute("aria-checked",x===b));});
@@ -783,7 +656,7 @@ const fld=(id,label,val,type="text",extra="")=>`<label>${esc(label)}<input id="$
 function renderConsole(){
   const pf=document.getElementById("cs-profile-f"); if(!pf) return;
   pf.innerHTML=fld("cp-name","Full name",PROFILE.name)+fld("cp-first","Name in the greeting",PROFILE.first)+fld("cp-title","Page title",PROFILE.title)+
-    fld("cp-w1","Big title, line 1",(PROFILE.titleWords||[])[0])+fld("cp-w2","Big title, line 2",(PROFILE.titleWords||[])[1])+fld("cp-w3","Big title, line 3 (optional)",(PROFILE.titleWords||[])[2]||"")+fld("cp-code","Short code printed on cards",PROFILE.code)+
+    fld("cp-w1","Big title, line 1",(PROFILE.titleWords||[])[0])+fld("cp-w2","Big title, line 2",(PROFILE.titleWords||[])[1])+fld("cp-w3","Big title, line 3 (optional)",(PROFILE.titleWords||[])[2]||"")+fld("cp-code","Short code",PROFILE.code)+
     fld("cp-cur","Currency symbol",PROFILE.currency)+fld("cp-start","Journey starts",PROFILE.start,"date")+fld("cp-end","Journey ends",PROFILE.end,"date")+
     `<label>Week starts on<select id="cp-ws">${DN.map((n,i)=>`<option value="${i}" ${+PROFILE.weekStart===i?"selected":""}>${n}</option>`).join("")}</select></label>`+
     `<details class="cs-more"><summary>Page text</summary>${Object.keys(TEXT).map(k=>`<label>${esc(k)}<textarea data-tk="${esc(k)}" rows="2">${esc(TEXT[k])}</textarea></label>`).join("")}</details>`;
@@ -866,25 +739,26 @@ function mergeBundle(o,force){
 /* ---------- private Gist sync ---------- */
 const gcfg=()=>{try{return JSON.parse(localStorage.getItem(GKEY)||"{}")||{};}catch(e){return {};}};
 const GAPI="https://api.github.com/gists";
-let gTimer=null, gBusy=false, gDirty=false, gLast=null;
+let gTimer=null, gBusy=false, gDirty=false, gLast=null, gRead=false; // gRead: the gist has been read since the page started, so writing it is safe
 function gstat(t,bad){const el=document.getElementById("cs-gstat"); const g=gcfg(); if(!el) return; el.classList.toggle("bad",!!bad); el.textContent=t||(g.token&&g.id?`Connected to gist ${g.id.slice(0,8)}…${gLast?" · last sync "+gLast.toLocaleTimeString():""}`:"Not connected. Progress stays in this browser.");}
 async function gfetch(url,opt={}){const g=gcfg(); const r=await fetch(url,Object.assign({cache:"no-store"},opt,{headers:Object.assign({"Accept":"application/vnd.github+json","Authorization":"Bearer "+g.token,"X-GitHub-Api-Version":"2022-11-28"},opt.headers||{})})); if(!r.ok){const e=new Error(r.status===401?"Token rejected (401)":r.status===404?"Gist not found (404)":"GitHub error "+r.status); e.status=r.status; throw e;} return r.json();}
-function markDirty(){ if(syncing) return; gDirty=true; const g=gcfg(); if(!g.token||!g.id) return; clearTimeout(gTimer); gTimer=setTimeout(pushGist,2500); }
+function markDirty(){ if(syncing) return; gDirty=true; const g=gcfg(); if(!g.token||!g.id) return; clearTimeout(gTimer); gTimer=setTimeout(()=>gRead?pushGist():pullGist(),2500); } // not read yet: read first, which then sends this change too
 let syncing=false;
-async function pushGist(){const g=gcfg(); if(!g.token||!g.id||gBusy) return; gBusy=true;
+async function pushGist(){const g=gcfg(); if(!g.token||!g.id||gBusy||!gRead) return; gBusy=true;
   try{await gfetch(GAPI+"/"+g.id,{method:"PATCH",body:JSON.stringify({files:{"journal.json":{content:JSON.stringify(bundle())}}})}); gDirty=false; gLast=new Date(); gstat(); if(mode!=="db") setSync(true,"Gist synced");}
   catch(e){gstat("Push failed: "+e.message,1); if(mode!=="db") setSync(false,"Sync failed");} finally{gBusy=false;}}
 async function pullGist(){const g=gcfg(); if(!g.token||!g.id||gBusy) return; gBusy=true; syncing=true;
   try{const j=await gfetch(GAPI+"/"+g.id); const f=j.files&&j.files["journal.json"]; let o=null;
     if(f){let txt=f.content; if(f.truncated&&f.raw_url) txt=await (await fetch(f.raw_url,{cache:"no-store"})).text(); o=JSON.parse(txt||"{}");}
-    syncing=false;
+    if(o&&o.v!==1&&Object.keys(o).length){gRead=false; throw new Error("this gist holds a format this version can't read, so it was left alone");}
+    syncing=false; gRead=true;
     if(o&&o.v===1){const r=mergeBundle(o,false); if(r.customChanged){gBusy=false; location.reload(); return;}}
     gLast=new Date(); gstat(); if(mode!=="db") setSync(true,"Gist synced");
     gBusy=false; if(!o||gDirty||JSON.stringify(o.progress)!==JSON.stringify(prog)||JSON.stringify(o.daily)!==JSON.stringify(daily)||JSON.stringify(o.parts)!==JSON.stringify(parts)||JSON.stringify(o.pins||{})!==JSON.stringify(pins)) await pushGist();
   }catch(e){gstat("Pull failed: "+e.message,1); if(mode!=="db") setSync(false,"Sync failed");} finally{gBusy=false; syncing=false;}}
 document.getElementById("cs-gsave")?.addEventListener("click",async()=>{const token=val("cs-tok"), id=val("cs-gid"); if(!token){gstat("Paste a token first.",1); return;}
-  try{localStorage.setItem(GKEY,JSON.stringify({token,id}));}catch(e){}
-  try{ if(!id){gstat("Creating a private gist…"); const j=await gfetch(GAPI,{method:"POST",body:JSON.stringify({description:PROFILE.title+" · journal sync",public:false,files:{"journal.json":{content:JSON.stringify(bundle())}}})}); localStorage.setItem(GKEY,JSON.stringify({token,id:j.id})); document.getElementById("cs-gid").value=j.id; gLast=new Date(); gstat(`Created gist ${j.id}. Paste this ID on your other devices.`); setSync(true,"Gist synced");}
+  try{localStorage.setItem(GKEY,JSON.stringify({token,id}));}catch(e){} gRead=false;
+  try{ if(!id){gstat("Creating a private gist…"); const j=await gfetch(GAPI,{method:"POST",body:JSON.stringify({description:PROFILE.title+" · journal sync",public:false,files:{"journal.json":{content:JSON.stringify(bundle())}}})}); localStorage.setItem(GKEY,JSON.stringify({token,id:j.id})); gRead=true; document.getElementById("cs-gid").value=j.id; gLast=new Date(); gstat(`Created gist ${j.id}. Paste this ID on your other devices.`); setSync(true,"Gist synced");}
     else {gstat("Syncing…"); await pullGist();}}
   catch(e){gstat("Couldn't connect: "+e.message,1);}});
 document.getElementById("cs-gforget")?.addEventListener("click",()=>{try{localStorage.removeItem(GKEY);}catch(e){} document.getElementById("cs-tok").value=""; document.getElementById("cs-gid").value=""; gstat("Forgotten on this device. Your gist is untouched.");});
@@ -906,30 +780,8 @@ function stage2Init(){
   const done=!!(CUSTOM&&CUSTOM.wizard&&CUSTOM.wizard.built), bar=document.getElementById("demo-bar");
   if(bar) bar.hidden=!(TEXT.demoNote&&!done);
   document.querySelectorAll("[data-t]").forEach(el=>{if(!el.innerHTML.trim()) el.classList.add("is-empty");});
-  greetFitInit();
 }
-/* Keep the shrunken home title between the header buttons and the cards on any screen size. */
-function greetFit(){const hm=document.getElementById("hm"), g=hm&&hm.querySelector(".hm-greet"), nm=document.getElementById("hm-name"); if(!g||!nm) return;
-  if(!hm.classList.contains("is-dealt")){g.style.removeProperty("top"); g.style.removeProperty("transform"); return;}
-  const R=e=>e.getBoundingClientRect(), busy=e=>e.getAnimations&&e.getAnimations().some(a=>a.playState==="running"&&a.effect&&a.effect.getTiming().iterations!==Infinity);
-  const cardsEl=[...document.querySelectorAll("#deck .bw")];
-  if(busy(g)||cardsEl.some(busy)){clearTimeout(greetFit.t); greetFit.t=setTimeout(greetFit,400); return;}
-  g.classList.add("no-tr"); g.style.removeProperty("top"); g.style.removeProperty("transform"); void g.offsetWidth;
-  let n=R(nm);
-  const btns=[...document.querySelectorAll(".top button,.top a")].filter(b=>b.offsetParent&&(b.checkVisibility?b.checkVisibility({visibilityProperty:true,opacityProperty:true}):getComputedStyle(b).visibility!=="hidden")).map(R).filter(b=>b.width&&!(b.right<n.left-8||b.left>n.right+8));
-  const topLim=Math.max(14,...btns.map(b=>b.bottom+8));
-  const cards=cardsEl.map(R).filter(c=>c.width&&c.right>0&&c.left<innerWidth);
-  const botLim=cards.length?Math.min(...cards.map(c=>c.top))-12:innerHeight*0.3;
-  if(n.top>=topLim-1&&n.bottom<=botLim){requestAnimationFrame(()=>requestAnimationFrame(()=>g.classList.remove("no-tr"))); return;}
-  const m=getComputedStyle(g).transform; let s=1; if(m&&m!=="none"){const v=m.match(/matrix\(([^)]+)\)/); if(v) s=parseFloat(v[1].split(",")[0])||1;}
-  const ns=Math.max(0.18,Math.min(s,(botLim-topLim)>0?s*(botLim-topLim)/n.height:s));
-  g.style.top="0px"; g.style.transform=`translate(-50%,0) scale(${ns})`; void g.offsetWidth;
-  n=R(nm); g.style.top=(topLim-n.top)+"px"; void g.offsetWidth;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>g.classList.remove("no-tr")));}
-function greetFitInit(){const hm=document.getElementById("hm"); if(!hm) return; const later=()=>{clearTimeout(greetFit.t); greetFit.t=setTimeout(greetFit,1600);};
-  new MutationObserver(later).observe(hm,{attributes:true,attributeFilter:["class"]});
-  addEventListener("resize",()=>{clearTimeout(greetFit.t); greetFit.t=setTimeout(greetFit,350);}); later();}
-(function(){const sel=document.getElementById("cs-bg"); if(!sel) return; let m="loop"; try{m=localStorage.getItem(PROFILE.key+"-bg")||PROFILE.bg||"loop";}catch(e){} sel.value=m; sel.onchange=()=>{try{localStorage.setItem(PROFILE.key+"-bg",sel.value);}catch(e){} scene.setView&&scene.setView(currentView); dstat("Background updated.");};})();
+(function(){const sel=document.getElementById("cs-bg"); if(!sel) return; let m="loop"; try{m=localStorage.getItem(PROFILE.key+"-bg")||PROFILE.bg||"loop";}catch(e){} sel.value=m==="off"?"off":"loop"; sel.onchange=()=>{try{localStorage.setItem(PROFILE.key+"-bg",sel.value);}catch(e){} scene.setView&&scene.setView(currentView); dstat("Live screen updated.");};})();
 if(window.artifactHost&&artifactHost.use){["cs-sync","cs-data"].forEach(id=>{const el=document.getElementById(id); if(el) el.innerHTML=id==="cs-sync"?'<h2>Sync</h2><p class="cs-note">This copy runs as an artifact and already syncs through your account. Gist sync and backups are available in the GitHub version.</p>':'';}); const d=document.getElementById("cs-data"); if(d) d.hidden=true;}
 window.__J={get scene(){return scene;},ITEMS,PHASES,RES,BOOKS,HARD,COUNTDOWNS,DAILY,PROFILE,TEXT,get daily(){return daily;},get prog(){return prog;},bundle,mergeBundle};
 
@@ -958,7 +810,7 @@ function wzRender(){
     `<fieldset class="wz-f"><legend>Already comfortable with</legend><div class="wz-chips">${[["py","Python"],["cpp","C or C++"],["la","Linear algebra"]].map(([v,l])=>chip("knows",v,l,(WZ.knows||[]).includes(v))).join("")}</div></fieldset>`;
   if(wzStep===3){ h=`<fieldset class="wz-f"><legend>What kind of robots?</legend><div class="wz-chips">${Object.entries(F).map(([k,f])=>chip("focus",k,f.label,WZ.focus===k,"radio")).join("")}</div></fieldset>`+
     `<fieldset class="wz-f"><legend>After this roadmap I want to…</legend><div class="wz-chips">${[["abroad","Study abroad (Master's / PhD)"],["home","Grad school at home"],["job","Get a robotics job"],["startup","Build my own product"]].map(([v,l])=>chip("goal",v,l,WZ.goal===v,"radio")).join("")}</div></fieldset>`;
-    if(WZ.goal==="abroad") h+=`<fieldset class="wz-f"><legend>Where? Pick one or more</legend><div class="wz-routes">${Object.entries(R).map(([k,r])=>`<label class="wz-route"><input type="checkbox" name="routes" value="${k}" ${(WZ.routes||[]).includes(k)?"checked":""}><b>${esc(r.n)}</b><small>${esc(r.fact)}</small>${r.src?`<a href="${safeUrl(r.src)}" target="_blank" rel="noopener">Official page ↗</a>`:""}</label>`).join("")}</div></fieldset>`+
+    if(WZ.goal==="abroad") h+=`<fieldset class="wz-f"><legend>Where? Pick one or more</legend><div class="wz-routes">${Object.entries(R).map(([k,r])=>`<label class="wz-route"><input type="checkbox" name="routes" value="${k}" ${(WZ.routes||[]).includes(k)?"checked":""}><b>${esc(r.n)}</b><small>${esc(r.fact)}</small>${r.src?`<a href="${safeUrl(r.src)}" target="_blank" rel="noopener">Official page</a>`:""}</label>`).join("")}</div></fieldset>`+
       `<div class="wz-row">${`<label class="wz-f">Programme starts (month)<select name="intakeM">${MON12.map((m,i)=>`<option value="${i+1}" ${+WZ.intakeM===i+1?"selected":""}>${m}</option>`).join("")}</select></label>`}${tf("intakeY","Programme starts (year)",WZ.intakeY,"number",'min="2026" max="2040"')}</div>`;
     else h+=`<p class="wz-help">You can switch to studying abroad later by running this setup again.</p>`;}
   if(wzStep===4) h=`<label class="wz-f">Hours you can give each week: <b id="wz-hv">${esc(WZ.hours)} h</b><input type="range" name="hours" min="4" max="35" step="1" value="${esc(WZ.hours)}"></label>`+
@@ -973,15 +825,15 @@ function wzRender(){
   if(wzStep===7){ const p=wzPlan(); h=`<div class="wz-review"><p>Here is what will be built. Nothing changes until you press <b>Build my journal</b>.</p>
     <dl><dt>Journal</dt><dd>${esc(p.titleWords.join(" "))} · ${esc(WZ.city||"—")}</dd><dt>Journey</dt><dd>${esc(p.span)} · about ${p.hoursTotal} usable hours</dd>
     <dt>Phases</dt><dd><ul>${p.phases.map(x=>`<li><b>${esc(x.code)}</b> ${esc(x.name)} · ${esc(x.dates)}${x.skip?" · <i>already known, kept as a short review</i>":""}</li>`).join("")}</ul></dd>
-    <dt>Deadlines</dt><dd>${p.hard.length?`<ul>${p.hard.map(x=>`<li>${esc(x[1])} · <b>${esc(x[2])}</b>${x[4]?` · <a href="${safeUrl(x[4])}" target="_blank" rel="noopener">source ↗</a>`:""}</li>`).join("")}</ul>`:"No external deadlines for this goal."}</dd>
+    <dt>Deadlines</dt><dd>${p.hard.length?`<ul>${p.hard.map(x=>`<li>${esc(x[1])} · <b>${esc(x[2])}</b>${x[4]?` · <a href="${safeUrl(x[4])}" target="_blank" rel="noopener">source</a>`:""}</li>`).join("")}</ul>`:"No external deadlines for this goal."}</dd>
     <dt>Daily plan</dt><dd>${DN.map((n,i)=>`${n} ${p.daily.targets[i]} h`).join(" · ")}</dd>
     <dt>Learning</dt><dd>${p.mine} resources from your platforms marked “For you”${WZ.paid==="free"?" · free only":""} · ${({video:"video links first",read:"docs and books first",build:"project links first"})[WZ.style]||""}</dd><dt>Parts</dt><dd>${p.inv.length} owned · ${p.buy.length} to buy over time</dd></dl>
-    ${p.warn.length?`<div class="wz-warn">${p.warn.map(w=>`<p>⚠ ${esc(w)}</p>`).join("")}</div>`:""}
+    ${p.warn.length?`<div class="wz-warn">${p.warn.map(w=>`<p>${esc(w)}</p>`).join("")}</div>`:""}
     <p class="wz-help">Dates for scholarships come from each country's official page (linked) and move a little every year. Want them double-checked? Copy a ready-made prompt and paste it into any AI with web search.</p>
     <button type="button" class="btn-ghost" id="wz-prompt">Copy a research prompt</button> <span class="wz-help" id="wz-copied"></span></div>`;}
   document.getElementById("wz-form").innerHTML=h;
   document.getElementById("wz-back").style.visibility=wzStep?"visible":"hidden";
-  document.getElementById("wz-next").textContent=wzStep===WZSTEPS.length-1?"Build my journal ✦":"Next →";
+  document.getElementById("wz-next").textContent=wzStep===WZSTEPS.length-1?"Build my journal":"Next";
   document.getElementById("wz-err").textContent="";
   const hr=document.querySelector('#wz-form [name="hours"]'); if(hr) hr.oninput=()=>document.getElementById("wz-hv").textContent=hr.value+" h";
   const gp=document.getElementById("wz-prompt"); if(gp) gp.onclick=wzCopyPrompt;
@@ -1152,9 +1004,9 @@ const savePins=()=>{try{localStorage.setItem(PINKEY,JSON.stringify(pins));}catch
 const ago=ts=>{const s=(Date.now()-ts)/1000; return s<3600?Math.max(1,Math.round(s/60))+"m":s<86400?Math.round(s/3600)+"h":Math.round(s/86400)+"d";};
 const QL=[["linkedin","LinkedIn","https://www.linkedin.com/notifications/"],["x","X","https://x.com/notifications"],["discord","Discord","https://discord.com/channels/@me"],["youtube","YouTube","https://www.youtube.com/feed/subscriptions"],["instagram","Instagram","https://www.instagram.com/"],["facebook","Facebook","https://www.facebook.com/notifications"],["gmail","Gmail","https://mail.google.com/mail/u/0/#starred"],["github","GitHub","https://github.com/notifications"],["reddit","Reddit","https://www.reddit.com/message/inbox/"]];
 const SRC={
-  gh:{n:"GitHub",icon:"GH",help:`Create a <b>classic</b> token with only the <code>notifications</code> scope (GitHub's notifications API doesn't accept fine-grained tokens): <a href="https://github.com/settings/tokens/new?scopes=notifications&description=Journal%20inbox" target="_blank" rel="noopener">make one ↗</a>, then paste it here.`,fields:[["token","Classic token (notifications scope)","password"]]},
+  gh:{n:"GitHub",icon:"GH",help:`Create a <b>classic</b> token with only the <code>notifications</code> scope (GitHub's notifications API doesn't accept fine-grained tokens): <a href="https://github.com/settings/tokens/new?scopes=notifications&description=Journal%20inbox" target="_blank" rel="noopener">make one</a>, then paste it here.`,fields:[["token","Classic token (notifications scope)","password"]]},
   gm:{n:"Gmail",icon:"M",help:`Shows <b>starred</b> and <b>important unread</b> mail (subject and sender only, never the body). Gmail needs your own free Google Cloud OAuth client: create a <i>Web application</i> client ID, add this site's address as an authorised JavaScript origin, enable the Gmail API and add yourself as a test user. Steps in INSTRUCTIONS.md. Access lasts about an hour, then press Refresh.`,fields:[["client","Google OAuth client ID","text"]]},
-  rd:{n:"Reddit",icon:"R",help:`Shows unread messages and your saved posts. Register an <i>installed app</i> at <a href="https://www.reddit.com/prefs/apps" target="_blank" rel="noopener">reddit.com/prefs/apps ↗</a> with this exact redirect URI: <code>${esc(location.origin+location.pathname)}</code>, then paste its client ID. Access lasts an hour.`,fields:[["client","Reddit app client ID","text"]]}
+  rd:{n:"Reddit",icon:"R",help:`Shows unread messages and your saved posts. Register an <i>installed app</i> at <a href="https://www.reddit.com/prefs/apps" target="_blank" rel="noopener">reddit.com/prefs/apps</a> with this exact redirect URI: <code>${esc(location.origin+location.pathname)}</code>, then paste its client ID. Access lasts an hour.`,fields:[["client","Reddit app client ID","text"]]}
 };
 function ibUnread(){return ibItems.filter(i=>i.unread&&(IB[i.src]||{}).on!==false&&!(i.src!=="pin"&&!(IB[i.src]||{}).token)).length+Object.values(pins).filter(p=>!p.del&&!p.done).length;}
 function ibBadge(){const n=ibUnread(); [document.getElementById("tab-inbox"),document.querySelector('#overlay-nav [data-view="inbox"] b')||document.querySelector('#overlay-nav [data-view="inbox"]'),...document.querySelectorAll('#foot-nav [data-go="inbox"]')].forEach(t=>{if(!t) return; t.textContent="Inbox"+(n?` · ${n}`:"");});}
@@ -1176,7 +1028,7 @@ function renderInbox(){
   const conn=Object.keys(SRC).filter(k=>(IB[k]||{}).token).map(k=>SRC[k].n);
   document.getElementById("ib-sub").textContent=(conn.length?"Connected: "+conn.join(", "):"No services connected")+` · ${Object.values(pins).filter(p=>!p.del).length} pinned`;
   const on=new Set(IB.quick||["linkedin","x","discord","youtube"]), custom=IB.qcustom||[];
-  document.getElementById("ib-qgrid").innerHTML=[...QL.filter(q=>on.has(q[0])),...custom.map((c,i)=>["c"+i,c[0],c[1]])].map(([k,n,u])=>`<a class="ib-q" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")||`<span class="cs-note">No quick links chosen.</span>`;
+  document.getElementById("ib-qgrid").innerHTML=[...QL.filter(q=>on.has(q[0])),...custom.map((c,i)=>["c"+i,c[0],c[1]])].map(([k,n,u])=>`<a class="ib-q" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join("")||`<span class="cs-note">No quick links chosen.</span>`;
   const qf=document.getElementById("ib-qform"); qf.hidden=!ibQEdit;
   if(ibQEdit) qf.innerHTML=`<div class="wz-chips">${QL.map(([k,n])=>`<label class="wz-chip"><input type="checkbox" data-ql="${k}" ${on.has(k)?"checked":""}><span>${n}</span></label>`).join("")}</div>
     ${custom.map((c,i)=>`<div class="cs-item"><span class="t">${esc(c[0])}</span><span></span><span></span><button type="button" class="dl-btn" data-qdel="${i}">×</button></div>`).join("")}
@@ -1209,7 +1061,7 @@ async function ibRefresh(only){
     try{const items=await FETCH[k](IB[k]); ibItems=ibItems.filter(i=>i.src!==k).concat(items); ibStatus[k]=`${items.length} item${items.length===1?"":"s"} · updated ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`;}
     catch(e){ibStatus[k]="Failed: "+e.message+(e.message.includes("Failed to fetch")?" (network or blocked)":""); if(e.status===401&&k!=="gh"){IB[k].exp=1; ibSave();}}
   }
-  ibCacheSave(); renderInbox(); renderDeck();
+  ibCacheSave(); renderInbox(); renderHome();
 }
 /* Gmail sign-in uses Google Identity Services (token model, no server) */
 function gmConnect(){
@@ -1246,7 +1098,7 @@ function rdConnect(){
     if(b.id==="ib-qadd"){const n=document.getElementById("ib-qn").value.trim(), u=document.getElementById("ib-qu").value.trim(); if(n&&/^https?:\/\//.test(u)){IB.qcustom=[...(IB.qcustom||[]),[n,u]]; ibSave(); renderInbox();} return;}
   });
   document.getElementById("ib-pinform").addEventListener("submit",e=>{e.preventDefault(); const t=document.getElementById("ib-pt").value.trim(); if(!t) return; let u=document.getElementById("ib-pu").value.trim(); if(u&&!/^https?:\/\//.test(u)) u="https://"+u;
-    const id="p"+Date.now().toString(36); pins[id]={t,url:u,due:document.getElementById("ib-pd").value,s:document.getElementById("ib-ps").value,c:Date.now(),u:Date.now()}; savePins(); e.target.reset(); ibFilter="all"; renderInbox(); renderDeck();});
+    const id="p"+Date.now().toString(36); pins[id]={t,url:u,due:document.getElementById("ib-pd").value,s:document.getElementById("ib-ps").value,c:Date.now(),u:Date.now()}; savePins(); e.target.reset(); ibFilter="all"; renderInbox(); renderHome();});
   renderInbox();
   if(!IN_ARTIFACT){ ibRefresh(); setInterval(()=>{if(!document.hidden) ibRefresh();},10*60000); }
 })();

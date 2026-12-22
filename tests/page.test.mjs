@@ -1,4 +1,4 @@
-// What the first load carries: three.js (about 600 KB) comes on idle, and not at all under reduced motion or Save-Data.
+// What the first load carries: the 3D scene (about 800 KB) comes on idle, and not at all under reduced motion or Save-Data.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -6,23 +6,32 @@ import { spawnSync } from "node:child_process";
 
 const read = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
 
-test("three.js isn't in the page's first load; the app fetches it when idle, unless motion is reduced or data saved", () => {
-  assert.ok(!read("index.html").includes("vendor/three.min.js"));
+test("the 3D scene isn't in the page's first load; the app fetches it when idle, unless motion is reduced or data saved", () => {
+  assert.ok(!read("index.html").includes("vendor/scene.js"));
   const app = read("js/app.js");
-  assert.match(app, /if\(REDUCE\|\|\(navigator\.connection&&navigator\.connection\.saveData\)\)\{canvas\.hidden=true; return api;\}/);
-  assert.match(app, /s\.src="vendor\/three\.min\.js"/);
+  assert.match(app, /if\(REDUCE\|\|\(navigator\.connection&&navigator\.connection\.saveData\)\) return api;/);
+  assert.match(app, /s\.src="vendor\/scene\.js"/);
   assert.match(app, /requestIdleCallback/);
 });
 
-test("the single-file build runs and carries three.js and the fonts, without the CSP its inline scripts would break", () => {
+test("the single-file build runs and carries the 3D scene, the fonts and the still pictures, without the CSP its inline scripts would break", () => {
   const py = process.platform === "win32" ? "python" : "python3";
   const r = spawnSync(py, ["tools/build.py"], { cwd: new URL("../", import.meta.url), encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   const out = read("dist/journal.html");
-  assert.ok(out.includes("Three.js Authors"), "three.js inline");
+  assert.ok(out.includes("FlightScene="), "three.js inline");
   assert.ok(out.includes("data:font/woff2;base64,"), "fonts inline");
+  assert.ok(out.includes("data:image/webp;base64,"), "still pictures inline");
   assert.ok(!out.includes("Content-Security-Policy"));
-  assert.ok(!/<script[^>]* src="(?:js|data|vendor)\//.test(out) && !/<link rel="stylesheet" href="(?:css|ds)\//.test(out), "nothing left to fetch");
+  assert.ok(!/<script[^>]* src="(?:js|data|vendor)\//.test(out) && !/<link rel="stylesheet" href="(?:css|ds)\//.test(out) && !/url\("(?!data:)[^"]+\.(?:woff2|webp|avif|svg)"\)/.test(out), "nothing left to fetch");
+});
+
+test("every page has a bay on the home screen's list or a line in the menu, and every bay opens a page that exists", () => {
+  const html = read("index.html"), app = read("js/app.js"), data = read("data/journal.js");
+  const views = [...html.matchAll(/id="view-([a-z]+)"/g)].map(m => m[1]);
+  const groups = /const NAVG=(\[.*\]);/.exec(app)[1], listed = [...groups.matchAll(/"([a-z]+)"/g)].map(m => m[1]);
+  assert.deepEqual([...listed, "home"].sort(), [...views].sort());
+  for (const [, k] of data.slice(data.indexOf("const BAYS=[")).matchAll(/^ \{k:"([a-z]+)",n:/gm)) assert.ok(views.includes(k), k);
 });
 
 test("fonts come from this site (ds/), and the page has a Content-Security-Policy", () => {
