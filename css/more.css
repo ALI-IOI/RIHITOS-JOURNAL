@@ -111,3 +111,16 @@ summary{cursor:pointer;padding:8px 0;font-weight:600}summary:hover{color:var(--a
   .print-label #b-qr{position:fixed;left:0;top:0;border:1px solid #000}
 }
 .more .search{width:min(24rem,100%)}
+
+/* ---------- plots and the bench ---------- */
+.p-box{padding:12px 14px;margin:0 0 14px}
+.p-room{position:relative;margin:8px 0}.p-cv{display:block;width:100%;height:280px;touch-action:pan-y;cursor:crosshair}
+.p-legend{display:flex;flex-wrap:wrap;gap:4px 18px}
+.p-key{display:flex;gap:8px;align-items:center;min-height:30px;font-size:.95rem;overflow-wrap:anywhere}.p-key input{width:18px;height:18px;flex:none}.p-key i{width:22px;height:0;flex:none}
+.p-read{min-height:1.5em;margin:0 0 6px;font:.875rem/1.5 var(--f-mono);color:var(--muted)}
+.p-bar{display:flex;flex-wrap:wrap;gap:6px}
+.m-help{margin:4px 0 14px}.m-h3{font-size:1.05rem;margin:18px 0 8px}
+.p-tilt{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:20px 32px;align-items:center}.p-tilt[hidden]{display:none}
+.p-tilt input[type=range]{width:100%;accent-color:var(--accent)}
+.p-hor{width:100%;max-width:15rem}.p-sky{fill:#2C6A9A}.p-earth{fill:#7A5532}.p-lines{stroke:#fff;stroke-width:1.5;opacity:.85}.p-ring{fill:none;stroke:var(--line-strong);stroke-width:3}.p-me{fill:none;stroke:#FFB020;stroke-width:5;stroke-linejoin:round}
+@media (max-width:760px){.p-tilt{grid-template-columns:minmax(0,1fr)}.p-key{min-height:40px}}
