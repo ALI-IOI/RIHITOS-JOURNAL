@@ -88,3 +88,10 @@ test("concepts: the sums under the drawings show what the text says", () => {
   const end = k => 60 - C.pid(...k).y.at(-1); assert.ok(Math.abs(end([10, 0, 6]) - 6) < .5, "a steady load leaves a gap of load / P"); assert.ok(Math.abs(end([20, 12, 8])) < .5);
   assert.equal(own(C.i2c(0x68, true, true)).map(b => b[1]).join(""), "110100010");
 });
+
+test("the published file reads back, and nothing is published by default", () => {
+  const load = src => { const c = vm.createContext({}); vm.runInContext(src, c); return own(vm.runInContext("PUBLISHED", c)); };
+  const now = load(read("data/public.js")); assert.ok(now.v === 1);
+  const text = JL.scriptFile("JOURNAL_PUBLIC", { v: 1, weeks: [{ week: "2026-W52", moved: "</script><b>\u2028x" }] }, "made");
+  assert.ok(!text.includes("</script")); assert.equal(load("const PUBLISHED={}; const JOURNAL_PUBLIC=o=>Object.assign(PUBLISHED,o);" + text).weeks[0].moved, "</script><b> x");
+});
