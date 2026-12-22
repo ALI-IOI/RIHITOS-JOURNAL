@@ -1,0 +1,9 @@
+{
+  "name": "sim",
+  "private": true,
+  "description": "The simulated Arduino on the build pages: avr8js (the chip) and wokwi-elements (the parts), bundled. Only needed when you change it: npm ci, then npm run build.",
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "@wokwi/elements": "1.9.2", "avr8js": "0.21.1" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

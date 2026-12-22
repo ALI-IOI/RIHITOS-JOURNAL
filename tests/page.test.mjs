@@ -44,3 +44,18 @@ test("fonts come from this site (ds/), and the page has a Content-Security-Polic
   assert.match(csp[1], /object-src 'none'/);
   assert.ok(!/<script>/.test(html) && !/ on[a-z]+="/.test(html), "no inline script or handler for the CSP to block");
 });
+
+test("the offline copy lists every script and style the site loads, and touches only this site", () => {
+  const sw = read("sw.js"), html = read("index.html"), app = read("js/app.js");
+  const need = [...html.matchAll(/<(?:script[^>]* src|link rel="stylesheet" href)="([^":]+)"/g)].map(m => m[1]).concat([...app.match(/const MORE=\{.*?\};/)[0].matchAll(/"([\w/]+\.js)"/g)].map(m => m[1]), "css/more.css");
+  for (const f of need) { assert.ok(sw.includes(`"${f}"`), f); assert.ok(fs.existsSync(new URL("../" + f, import.meta.url)), f); }
+  for (const m of sw.matchAll(/"((?:css|js|data|vendor|fonts|assets|ds)\/[^"]+)"/g)) assert.ok(fs.existsSync(new URL("../" + m[1], import.meta.url)), m[1]);
+  assert.deepEqual(JSON.parse(/\.\.\.(\[[^\]]*\])\.flatMap/.exec(sw)[1]), JSON.parse(/BUILD_FILES=(\[[^\]]*\])/.exec(read("data/builds/list.js"))[1]), "a new build goes in both lists");
+  assert.match(sw, /u\.origin!==self\.location\.origin/);
+  const m = JSON.parse(read("manifest.webmanifest")); assert.equal(m.start_url, "./"); assert.ok(fs.existsSync(new URL("../" + m.icons[0].src, import.meta.url)));
+});
+
+test("feed.xml is what tools/build.py makes from the published builds and logs", () => {
+  const before = read("feed.xml"), py = process.platform === "win32" ? "python" : "python3";
+  assert.equal(spawnSync(py, ["tools/build.py", "--no-3d"], { cwd: new URL("../", import.meta.url) }).status, 0); assert.equal(read("feed.xml"), before, "run python tools/build.py and commit feed.xml");
+});

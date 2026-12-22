@@ -35,10 +35,14 @@ const linkList=(id,cls="lk")=>linksOf(id).map(([t,u])=>`<a class="${cls}" href="
 let prog={}, store=null, canWrite=true, mode="local";
 const st=id=>prog[id]?.status??0, rv=id=>prog[id]?.review??0;
 const LKEY=PROFILE.key+"-progress";
-try{const s=localStorage.getItem(LKEY); if(s) prog=JSON.parse(s)||{};}catch(e){}
+try{const s=localStorage.getItem(LKEY); if(s) prog=cleanBundle({progress:JSON.parse(s)}).progress||{};}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify(prog));}catch(e){}};
 const pending={};
+// tells the drone (scene/src/moves.js) that something was finished
+const sayDone=()=>dispatchEvent(new Event("journal:done"));
 function write(id,patch){
+  if(patch.status!=null&&patch.status!==(prog[id]?.status??0)) patch=Object.assign({d:patch.status===2?iso(new Date()):""},patch); // the day it was finished, for plan against reality
+  if(patch.status===2&&prog[id]?.status!==2) sayDone();
   prog[id]=Object.assign({status:0,review:0,notes:""},prog[id],patch,{u:Date.now()}); renderAll(); markDirty();
   if(mode==="db"&&store){
     const body={status:prog[id].status,review:prog[id].review,notes:prog[id].notes||"",updated:new Date().toISOString()};
@@ -57,13 +61,29 @@ function pillSelect(kind,id,val){const opts=(kind==="s"?STATUS:REVIEW).map((o,i)
   return `<select class="pill ${kind==="s"?"s":"r"}-${val}" data-kind="${kind}" data-id="${esc(id)}" id="${kind}-${esc(id)}" aria-label="${kind==="s"?"Status":"Review"} for ${esc(id)}" ${canWrite?"":"disabled"}>${opts}</select>`;}
 document.addEventListener("change",e=>{const el=e.target; if(el.matches("select.pill[data-id]")) write(el.dataset.id, el.dataset.kind==="s"?{status:+el.value}:{review:+el.value});});
 
+/* ---------- the extra pages: their code loads the first time one is opened (js/more/) ---------- */
+const MORE={builds:["data/builds/list.js","js/more/builds.js"],bench:["js/more/plot.js","js/more/bench.js"],field:["js/more/field.js"],record:["js/more/record.js"],concepts:["js/more/plot.js","js/more/concepts.js"],map:["js/more/map.js"],notes:["js/more/notes.js"],contribute:["js/more/contribute.js"],public:["data/public.js","js/more/public.js"]};
+const JMORE=window.JMORE={}, asked={};
+const need=src=>asked[src]||(asked[src]=window.J_INLINE?new Promise(ok=>document.readyState==="complete"?ok():addEventListener("load",ok)):new Promise((ok,no)=>{const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>{delete asked[src]; s.remove(); no(new Error("Couldn't load "+src));}; document.head.appendChild(s);}));
+const needAll=async list=>{for(const f of list) await need(f);};
+function openMore(v){
+  const host=document.getElementById("m-"+v), m=JMORE[v];
+  if(host.dataset.open){ const a=document.activeElement; if(!(host.contains(a)&&a.matches("input,select,textarea"))) m.refresh?.(); return; } // never redraw under someone who is typing
+  if(!window.J_INLINE&&!document.getElementById("css-more")){const l=document.createElement("link"); l.id="css-more"; l.rel="stylesheet"; l.href="css/more.css"; document.head.appendChild(l);}
+  needAll(["js/more/logic.js","js/more/kit.js",...MORE[v]]).then(()=>{if(host.dataset.open) return; host.dataset.open="1"; host.textContent=""; JMORE[v].open(host);}).catch(e=>{console.warn(e); host.textContent="This page couldn't load. Check the connection, then open it again."; VDIRTY.add(v);});
+}
+// what those pages save: {kind:{id:{…,u}}}; it travels with the backup and the Gist, item by item like the rest
+const MKEY=PROFILE.key+"-more"; let more={}; try{more=cleanBundle({more:JSON.parse(localStorage.getItem(MKEY)||"{}")}).more||{};}catch(e){}
+const keepMore=()=>{try{localStorage.setItem(MKEY,JSON.stringify(more)); return true;}catch(e){return false;}};
+function saveMore(kind,id,patch){ const k=more[kind]||(more[kind]={}); k[id]=patch===null?{del:true,u:Date.now()}:Object.assign({},k[id],{del:false},patch,{u:Date.now()}); const ok=keepMore(); markDirty(); return ok; }
+
 let scene={};
-const VIEWS=[["home","Home"],["mission","Mission"],["tracker","Tracker"],["daily","Daily"],["inbox","Inbox"],["board","Board"],["plan","Plan"],["learn","Learn"],["books","Books"],["parts","Parts"],["cred","Credentials"],["skills","Skills"],["community","Community"],["port","Portfolio"],["apply","Apply"],["console","Console"]];
+const VIEWS=[["home","Home"],["mission","Mission"],["tracker","Tracker"],["daily","Daily"],["inbox","Inbox"],["board","Board"],["plan","Plan"],["learn","Learn"],["books","Books"],["parts","Parts"],["cred","Credentials"],["skills","Skills"],["community","Community"],["port","Portfolio"],["apply","Apply"],["console","Console"],["builds","Builds"],["bench","Bench"],["field","Field"],["record","Record"],["concepts","Concepts"],["map","Map"],["notes","Notes"],["contribute","Contribute"],["public","Public"]];
 if(typeof WIZARD!=="undefined") VIEWS.splice(1,0,["start","Start"]);
 const nav=document.getElementById("nav"), onav=document.getElementById("overlay-nav"), overlay=document.getElementById("overlay");
 // the pages, by what you are doing when you need them
-const NAVG=[["Fly","Run the plan, day by day.",["mission","tracker","board","daily","inbox"]],["Build","What to make, with which parts.",["plan","parts","skills"]],["Learn","Where to study, and who to ask.",["learn","books","community"]],["Launch","Turn the work into a place.",["cred","port","apply"]],["System","Make this journal yours.",["start","console"]]];
-const NAVD={home:"The live screen and every page at a glance",start:"Answer 7 questions and the journal rebuilds around you",mission:"The whole roadmap on one page: phases, countdowns, deadlines",plan:"How the hours work, and each phase explained",tracker:"Every project and milestone with its status and notes",board:"The same items as cards: to do, doing, done",daily:"Tick the time blocks you worked; see your % per day",inbox:"Pinned links, plus mail and notifications if you connect them",parts:"What you own and what to buy, in the order you need it",learn:"Courses and docs for each stage, free first",books:"Books worth reading, with the chapters you need",skills:"Side skills learned just before the project needs them",community:"Forums and groups where experts answer questions",cred:"Certificates that test real skill, and when to take them",port:"Turn each project into a repo, video and CV line",apply:"Grad school, jobs or your own product: routes and dates",console:"Edit your profile, dates, items, sync and backups"};
+const NAVG=[["Fly","Run the plan, day by day.",["mission","tracker","board","daily","record","inbox"]],["Build","What to make, with which parts.",["builds","plan","parts","skills","bench","field"]],["Learn","Where to study, and who to ask.",["learn","concepts","books","map","notes","community","contribute"]],["Launch","Turn the work into a place.",["cred","port","apply"]],["System","Make this journal yours.",["start","public","console"]]];
+const NAVD={builds:"One page per build: parts, wiring, a program you can run, what broke",bench:"Plot a serial port or a log file, and measure a step response",field:"Weather limits, checklists, batteries, crashes and safety standards",record:"Weekly log, gates, hours, and the plan against what happened",concepts:"Debounce, PWM, I2C, sensor fusion and PID, each with a drawing to move",map:"Which build needs which skill and which book",notes:"Courses, chapters and papers in your own words",contribute:"Beginner issues and open questions to answer, and a log of what you gave",public:"What visitors can see of this journal",home:"The live screen and every page at a glance",start:"Answer 7 questions and the journal rebuilds around you",mission:"The whole roadmap on one page: phases, countdowns, deadlines",plan:"How the hours work, and each phase explained",tracker:"Every project and milestone with its status and notes",board:"The same items as cards: to do, doing, done",daily:"Tick the time blocks you worked; see your % per day",inbox:"Pinned links, plus mail and notifications if you connect them",parts:"What you own and what to buy, in the order you need it",learn:"Courses and docs for each stage, free first",books:"Books worth reading, with the chapters you need",skills:"Side skills learned just before the project needs them",community:"Forums and groups where experts answer questions",cred:"Certificates that test real skill, and when to take them",port:"Turn each project into a repo, video and CV line",apply:"Grad school, jobs or your own product: routes and dates",console:"Edit your profile, dates, items, sync and backups"};
 const VNAME=Object.fromEntries(VIEWS);
 const groupOf=v=>NAVG.find(g=>g[2].includes(v)), lastIn={}, sub=document.getElementById("sub");
 NAVG.forEach(g=>{g[2]=g[2].filter(k=>VNAME[k]);});
@@ -84,7 +104,7 @@ function swap(v){
   document.documentElement.classList.toggle("on-home",v==="home"); document.documentElement.classList.toggle("on-books",v==="books"); paintNav(v);
   window.scrollTo({top:0,behavior:"instant"});
   if(!REDUCE&&currentView) replay(document.getElementById("view-"+v),"enter");
-  currentView=v; renderView(v);
+  const left=currentView; currentView=v; if(left&&left!==v) JMORE[left]?.leave?.(); renderView(v);
 }
 function show(v){
   if(!VIEWS.some(([k])=>k===v)) v="mission";
@@ -115,7 +135,7 @@ function renderMission(){
   document.getElementById("buildlog").innerHTML=FLAG.map(id=>{const i=BY[id]; return `<button class="shot ph-${esc(i.phase)}" data-open="${esc(id)}" type="button"><span class="mono" aria-hidden="true">${BOX[st(id)]}</span><span class="idb">${esc(id)}</span><span class="cap">${esc(i.title)}</span><span class="sub2">${esc(i.target)}</span><span class="st">${STATUS[st(id)]}</span></button>`;}).join("");
   const list=[...ITEMS.filter(i=>st(i.id)===1),...ITEMS.filter(i=>st(i.id)===0).sort((a,b)=>a.due.localeCompare(b.due))].slice(0,7);
   document.getElementById("upnext").innerHTML=list.length?list.map(i=>`<div class="list-row" data-open="${esc(i.id)}" tabindex="0" role="button"><span class="idb ph-${esc(i.phase)}">${esc(i.id)}</span><span class="t">${esc(i.title)}${i.star?'<span class="star">★</span>':""}</span><span class="when ${isLate(i)?"due late":""}">${st(i.id)===1?"In progress":esc(i.target)}</span></div>`).join(""):`<div class="empty">Everything is done or skipped.</div>`;
-  document.getElementById("harddates").innerHTML=HARD.map(([w,t,iso,h,u])=>`<div class="kv">${u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener"><span>${esc(t)}</span></a>`:`<span>${esc(t)}</span>`}<b class="${h?"crit":""}">${w} · ${daysTo(iso)} d</b></div>`).join("");
+  document.getElementById("harddates").innerHTML=HARD.map(([w,t,iso,h,u])=>`<div class="kv">${u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener"><span>${esc(t)}</span></a>`:`<span>${esc(t)}</span>`}<b class="${h?"crit":""}">${esc(w)} · ${daysTo(iso)} d</b></div>`).join("");
 }
 
 const fPhase=document.getElementById("f-phase"), fStatus=document.getElementById("f-status"), q=document.getElementById("q"), fStar=document.getElementById("f-star"), fLate=document.getElementById("f-late");
@@ -129,7 +149,7 @@ function renderTracker(){
   const rows=ITEMS.filter(i=>(!fPhase.value||i.phase===fPhase.value)&&(fStatus.value===""||st(i.id)===+fStatus.value)&&(!on(fStar)||i.star)&&(!on(fLate)||isLate(i))&&(!term||(i.id+" "+i.title+" "+i.desc).toLowerCase().includes(term)));
   let html="";
   PHASES.forEach(p=>{const its=rows.filter(i=>i.phase===p.k); if(!its.length) return; const all=phaseItems(p.k).filter(countable);
-    html+=`<tr class="group-row ph-${esc(p.k)}"><td colspan="6">${esc(p.name)}<small>${p.dates} · ${all.filter(x=>st(x.id)===2).length}/${all.length} done</small></td></tr>`;
+    html+=`<tr class="group-row ph-${esc(p.k)}"><td colspan="6">${esc(p.name)}<small>${esc(p.dates)} · ${all.filter(x=>st(x.id)===2).length}/${all.length} done</small></td></tr>`;
     its.forEach(i=>{html+=`<tr class="row"><td class="idc"><span class="idb ph-${esc(i.phase)}">${esc(i.id)}</span></td><td class="title" data-open="${esc(i.id)}"><span class="nm">${esc(i.title)}</span>${i.star?'<span class="star" title="Never cut">★</span>':""}${linksOf(i.id).length?`<span class="link-count" title="Learning links">${linksOf(i.id).length} links</span>`:""}</td><td><span class="phase-tag ph-${esc(i.phase)}">${esc(PH[i.phase].code)}</span></td><td><span class="due ${isLate(i)?"late":""}">${esc(i.target)}</span></td><td>${pillSelect("s",i.id,st(i.id))}</td><td>${pillSelect("r",i.id,rv(i.id))}</td></tr>`;});});
   document.getElementById("tbody").innerHTML=html||`<tr><td colspan="6" class="empty">No items match these filters.</td></tr>`;
 }
@@ -235,7 +255,7 @@ const bkWall=(()=>{
     size(){ const c=document.getElementById("bk-wall"), page=document.documentElement; if(!c) return; page.style.setProperty("--vw",page.clientWidth+"px"); /* 100vw would count the scrollbar */ if(!c.clientWidth) return; const d=Math.min(2,devicePixelRatio||1); cw=Math.max(4,Math.round(c.clientWidth*d/W)); ch=Math.round(c.clientHeight*d/H); c.width=cw*W; c.height=ch*H; ink(); paint(true); },
     fit(){ const w=document.getElementById("bk-wall")?.clientWidth; if(w&&Math.max(4,Math.round(w*Math.min(2,devicePixelRatio||1)/W))!==cw) this.size(); }, // the window changed while another page was open
     tint(col){ if(col===color) return; color=col; if(wall()){ ink(); paint(true); } },
-    show(i,col,still){ const g=grid(i); if(still||REDUCE){ cancelAnimationFrame(raf); raf=0; now=to=g; color=col; if(wall()){ ink(); paint(true); } return; } this.tint(col); from=now; to=g; t0=performance.now(); last=-1; if(!raf) raf=requestAnimationFrame(tick); }
+    show(i,col,still){ const g=grid(i); if(still||REDUCE||document.documentElement.classList.contains("jr-paused")){ cancelAnimationFrame(raf); raf=0; now=to=g; color=col; if(wall()){ ink(); paint(true); } return; } this.tint(col); from=now; to=g; t0=performance.now(); last=-1; if(!raf) raf=requestAnimationFrame(tick); }
   };
 })();
 addEventListener("resize",()=>bkWall.size()); document.fonts?.load('500 12px "JetBrains Mono"').then(()=>bkWall.size());
@@ -276,7 +296,7 @@ function savePartsSoon(){
 function changeParts(fn,undoLabel){ if(!canWrite) return; const before=JSON.stringify(parts); fn(); if(undoLabel){partsUndo={label:undoLabel,state:before}; clearTimeout(partsUndoTimer); partsUndoTimer=setTimeout(()=>{partsUndo=null; renderParts();},8000);} savePartsSoon(); renderParts(); }
 const fmtMon=m=>{if(!m||!/^\d{4}-\d{2}/.test(m)) return "Any time"; const [y,mo]=m.split("-"); return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+mo-1]+" "+y;};
 const monPhase=m=>{if(!m) return null; const d=m+"-15"; return MAIN.find(p=>d>=p.start&&d<=p.end)||(d<MAIN[0].start?MAIN[0]:null)||MAIN.find(p=>d<p.start)||null;};
-const money=n=>(PROFILE.currency||"")+Math.round(n).toLocaleString("en-US");
+const money=n=>esc(PROFILE.currency||"")+Math.round(n).toLocaleString("en-US");
 const estTxt=b=>(b.lo||b.hi)?(b.lo&&b.hi&&b.lo!==b.hi?money(b.lo)+"–"+Math.round(b.hi).toLocaleString("en-US"):money(b.hi||b.lo)):"—";
 const parseEst=t=>{const n=String(t||"").replace(/[^\d.\-–to]/g,"").split(/[–\-to]+/).map(Number).filter(x=>!isNaN(x)&&x>0); if(!n.length) return [0,0]; return [Math.min(...n),Math.max(...n)];};
 function forChips(t){return esc(t||"").replace(/\b(A\d{1,2}|E\d|P\d|R\d|D\d|X\d|M\d|K\d{1,2}|T\d|C\d|G\d|S\d|OD1|CS1|PF\d|CR\d|L\d|J\d)\b/g,id=>BY[id]?`<button type="button" class="pt-for" data-open="${esc(id)}" title="${esc(BY[id].title)}">${esc(id)}</button>`:id);}
@@ -299,11 +319,11 @@ function renderParts(){
   const buyShown=buy.map((b,i)=>[b,i+1]).filter(([b])=>hitB(b));
   const buyRows=buyShown.map(([b,rank])=>{const ph=monPhase(b.by), due=b.by&&b.by<now;
     const head=ph&&ph.k!==lastPh?`<div class="pt-phase ph-${ph.k}"><span>${esc(ph.code)}</span>${esc(ph.name)}</div>`:""; if(ph) lastPh=ph.k;
-    return head+`<div class="pt-row pt-buy ${ph?"ph-"+ph.k:""}${eb&&eb.id===b.id?" is-editing":""}"><span class="idb pt-rank">${rank}</span><div class="pt-main"><div class="pt-name">${hl(b.name)}${b.qty>1?` <span class="pt-x">× ${esc(b.qty)}</span>`:""}</div>${b.note?`<div class="pt-note">${esc(b.note)}</div>`:""}</div><div class="pt-for-cell">${b.for?`<span class="pt-lbl">For</span> ${forChips(b.for)}`:""}</div><div class="pt-when${due?" due":""}"><span class="pt-lbl">${due?"Overdue":"Buy by"}</span> ${esc(fmtMon(b.by))}</div><div class="pt-est">${estTxt(b)}</div>${ro?"":`<div class="pt-act"><button type="button" class="pt-btn good" data-pt="bought" data-id="${b.id}">Bought</button><button type="button" class="pt-ico" data-pt="edit-buy" data-id="${b.id}" aria-label="Edit ${esc(b.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="pt-ico del" data-pt="del-buy" data-id="${b.id}" aria-label="Delete ${esc(b.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`}</div>`;}).join("");
+    return head+`<div class="pt-row pt-buy ${ph?"ph-"+ph.k:""}${eb&&eb.id===b.id?" is-editing":""}"><span class="idb pt-rank">${rank}</span><div class="pt-main"><div class="pt-name">${hl(b.name)}${b.qty>1?` <span class="pt-x">× ${esc(b.qty)}</span>`:""}</div>${b.note?`<div class="pt-note">${esc(b.note)}</div>`:""}</div><div class="pt-for-cell">${b.for?`<span class="pt-lbl">For</span> ${forChips(b.for)}`:""}</div><div class="pt-when${due?" due":""}"><span class="pt-lbl">${due?"Overdue":"Buy by"}</span> ${esc(fmtMon(b.by))}</div><div class="pt-est">${estTxt(b)}</div>${ro?"":`<div class="pt-act"><button type="button" class="pt-btn good" data-pt="bought" data-id="${esc(b.id)}">Bought</button><button type="button" class="pt-ico" data-pt="edit-buy" data-id="${esc(b.id)}" aria-label="Edit ${esc(b.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="pt-ico del" data-pt="del-buy" data-id="${esc(b.id)}" aria-label="Delete ${esc(b.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`}</div>`;}).join("");
   const invList=parts.inv.filter(x=>!q||(x.name+" "+(x.note||"")+" "+x.cat).toLowerCase().includes(q));
   const cats=[...PCATS,...new Set(parts.inv.map(x=>x.cat).filter(c=>!PCATS.includes(c)))];
   const invRows=cats.map(c=>{const xs=invList.filter(x=>(x.cat||"Other")===c); if(!xs.length) return "";
-    return `<div class="pt-cat"><h3>${esc(c)} <span>${xs.length}</span></h3><div class="pt-grid">${xs.map(x=>`<div class="pt-row pt-inv${(+x.qty||0)<=0?" is-out":""}${ei&&ei.id===x.id?" is-editing":""}"><div class="pt-main"><div class="pt-name">${hl(x.name)}</div>${x.note?`<div class="pt-note">${esc(x.note)}</div>`:""}</div><div class="pt-qty">${ro?"":`<button type="button" class="pt-ico" data-pt="dec" data-id="${x.id}" aria-label="One less ${esc(x.name)}">−</button>`}<b>${esc(x.qty)}</b>${ro?"":`<button type="button" class="pt-ico" data-pt="inc" data-id="${x.id}" aria-label="One more ${esc(x.name)}">+</button>`}</div>${ro?"":`<div class="pt-act"><button type="button" class="pt-ico" data-pt="edit-inv" data-id="${x.id}" aria-label="Edit ${esc(x.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="pt-ico del" data-pt="del-inv" data-id="${x.id}" aria-label="Delete ${esc(x.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`}</div>`).join("")}</div></div>`;}).join("");
+    return `<div class="pt-cat"><h3>${esc(c)} <span>${xs.length}</span></h3><div class="pt-grid">${xs.map(x=>`<div class="pt-row pt-inv${(+x.qty||0)<=0?" is-out":""}${ei&&ei.id===x.id?" is-editing":""}"><div class="pt-main"><div class="pt-name">${hl(x.name)}</div>${x.note?`<div class="pt-note">${esc(x.note)}</div>`:""}</div><div class="pt-qty">${ro?"":`<button type="button" class="pt-ico" data-pt="dec" data-id="${esc(x.id)}" aria-label="One less ${esc(x.name)}">−</button>`}<b>${esc(x.qty)}</b>${ro?"":`<button type="button" class="pt-ico" data-pt="inc" data-id="${esc(x.id)}" aria-label="One more ${esc(x.name)}">+</button>`}</div>${ro?"":`<div class="pt-act"><button type="button" class="pt-ico" data-pt="edit-inv" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="pt-ico del" data-pt="del-inv" data-id="${esc(x.id)}" aria-label="Delete ${esc(x.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`}</div>`).join("")}</div></div>`;}).join("");
   const fb=eb||{name:"",qty:1,for:"",by:"",lo:0,hi:0,note:"",cat:"Other"}, fi=ei||{name:"",qty:1,cat:"Other",note:""};
   const buyForm=ro?"":`<form class="pt-form glass" id="pt-buy-form" autocomplete="off"><div class="pt-ftitle">${eb?"Edit part to buy":"Add a part to buy"}</div>
     <label class="w2">Part<input name="name" required maxlength="120" placeholder="e.g. 5 mm LEDs" value="${esc(fb.name)}"></label>
@@ -354,7 +374,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-pt]"); if(
   if(k==="del-buy"){const x=parts.buy.find(p=>p.id===id); if(x) changeParts(()=>{parts.buy=parts.buy.filter(p=>p.id!==id); if(ptEdit&&ptEdit.id===id) ptEdit=null;},`Removed “${x.name}” from the buy list.`); return;}
   if(k==="del-inv"){const x=parts.inv.find(p=>p.id===id); if(x) changeParts(()=>{parts.inv=parts.inv.filter(p=>p.id!==id); if(ptEdit&&ptEdit.id===id) ptEdit=null;},`Removed “${x.name}” from inventory.`); return;}
   if(k==="inc"||k==="dec"){changeParts(()=>{const x=parts.inv.find(p=>p.id===id); if(x) x.qty=Math.max(0,(+x.qty||0)+(k==="inc"?1:-1));}); return;}
-  if(k==="bought"){const x=parts.buy.find(p=>p.id===id); if(!x) return; changeParts(()=>{parts.buy=parts.buy.filter(p=>p.id!==id); const d=new Date(); parts.inv.push({id:uidP("i"),name:x.name,qty:x.qty||1,cat:PCATS.includes(x.cat)?x.cat:"Other",note:"Bought "+fmtMon(d.toISOString().slice(0,7))+(x.for?" for "+x.for:"")}); if(ptEdit&&ptEdit.id===id) ptEdit=null;},`Moved “${x.name}” to inventory.`); return;}
+  if(k==="bought"){const x=parts.buy.find(p=>p.id===id); if(!x) return; sayDone(); changeParts(()=>{parts.buy=parts.buy.filter(p=>p.id!==id); const d=new Date(); parts.inv.push({id:uidP("i"),name:x.name,qty:x.qty||1,cat:PCATS.includes(x.cat)?x.cat:"Other",note:"Bought "+fmtMon(d.toISOString().slice(0,7))+(x.for?" for "+x.for:"")}); if(ptEdit&&ptEdit.id===id) ptEdit=null;},`Moved “${x.name}” to inventory.`); return;}
 });
 const curPhase=()=>MAIN.find(p=>d(p.start)<=today&&today<=d(p.end))||MAIN.find(p=>d(p.start)>today)||MAIN[MAIN.length-1];
 const monthsTo=s=>{const e=d(s); return Math.max(0,(e.getFullYear()-today.getFullYear())*12+e.getMonth()-today.getMonth());};
@@ -390,14 +410,14 @@ function renderCred(){
 
 function renderPort(){
   const {links:CHL,channels:ch,readme:tpl,docs:cv}=PORT;
-  document.getElementById("port").innerHTML=`<div class="chan-grid">${ch.map(c=>`<article class="chan glass"><span class="k">${c.k}</span><h3>${c.h}</h3><ul>${c.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="lks">${(CHL[c.h]||[]).map(([t,u])=>`<a class="lk" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div><div class="cad">${esc(c.cad)}</div></article>`).join("")}</div>
+  document.getElementById("port").innerHTML=`<div class="chan-grid">${ch.map(c=>`<article class="chan glass"><span class="k">${c.k}</span><h2>${c.h}</h2><ul>${c.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="lks">${(CHL[c.h]||[]).map(([t,u])=>`<a class="lk" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div><div class="cad">${esc(c.cad)}</div></article>`).join("")}</div>
   <div class="sec-h"><h2>README template</h2><small>Copy into every project repo</small></div><pre class="tpl glass" tabindex="0">${esc(tpl)}</pre>
   <div class="sec-h"><h2>Application documents</h2><small>What turns the portfolio into an offer</small></div><div class="cv-grid">${cv.map(([a,b])=>`<div class="cv glass"><b>${a}</b><span>${esc(b)}</span></div>`).join("")}</div>`;
 }
 
 function renderApply(){
   const {countries:C,timeline:T}=APPLY;
-  document.getElementById("apply").innerHTML=`<div class="country-grid">${C.map(c=>`<article class="country glass ph-${esc(c.ph)}"><div class="flagline"><h3>${esc(c.n)}</h3><span class="role">${esc(c.role)}</span></div><ul>${c.li.map(x=>`<li>${safeHtml(x)}</li>`).join("")}</ul><div class="uni">${esc(c.uni)}</div><div class="tags">${c.links.map(([a,u])=>`<a class="tag" href="${safeUrl(u)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(a)}</a>`).join("")}</div></article>`).join("")}</div>
+  document.getElementById("apply").innerHTML=`<div class="country-grid">${C.map(c=>`<article class="country glass ph-${esc(c.ph)}"><div class="flagline"><h2>${esc(c.n)}</h2><span class="role">${esc(c.role)}</span></div><ul>${c.li.map(x=>`<li>${safeHtml(x)}</li>`).join("")}</ul><div class="uni">${esc(c.uni)}</div><div class="tags">${c.links.map(([a,u])=>`<a class="tag" href="${safeUrl(u)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(a)}</a>`).join("")}</div></article>`).join("")}</div>
   <div class="sec-h"><h2>Application timeline</h2><small>Diamond markers are hard deadlines</small></div>
   <div class="timeline glass">${T.map(([w,t,id,ph,h])=>`<div class="tl ph-${esc(ph)} ${h?"hard":""}" data-open="${esc(id)}" style="cursor:pointer"><span class="d">${esc(w)}</span><span class="m"></span><span class="t"><b>${esc(t)}</b><span>${esc(id)} · ${STATUS[st(id)]}</span></span></div>`).join("")}</div>`;
 }
@@ -424,6 +444,7 @@ ta.addEventListener("input",()=>{document.getElementById("pk-saved").textContent
 function flushNotes(){clearTimeout(noteTimer); if(!openId||!canWrite) return; const v=ta.value; if((prog[openId]?.notes||"")===v) return; write(openId,{notes:v}); document.getElementById("pk-saved").textContent="Saved";}
 
 const VR={mission:()=>renderMission(),tracker:()=>{renderTracker(); renderStats(); trackerHint();},board:()=>renderBoard(),plan:()=>renderPlan(),apply:()=>renderApply(),skills:()=>renderSkills(),books:()=>renderBooks(),parts:()=>renderParts(),learn:()=>renderLearn(),cred:()=>renderCred(),port:()=>renderPort(),community:()=>renderCommunity(),daily:()=>renderDaily()};
+Object.keys(MORE).forEach(v=>{VR[v]=()=>openMore(v);});
 const VDIRTY=new Set(Object.keys(VR));
 function renderView(v){ if(VR[v]&&VDIRTY.has(v)){VDIRTY.delete(v); VR[v]();} }
 function renderAll(){renderHome(); Object.keys(VR).forEach(v=>VDIRTY.add(v)); renderView(currentView); if(openId&&!peek.hidden) fillPeek();}
@@ -627,9 +648,9 @@ function paintCell(btn,on){
     const cur=((daily[b.dataset.d]||{}).s||{})[b.dataset.r]; dlPaint=!(cur!=null&&+cur===dlBrush); paintCell(b,dlPaint);
     try{grid.setPointerCapture(ev.pointerId);}catch(e){}});
   grid.addEventListener("pointermove",ev=>{if(dlPaint==null) return; const el=document.elementFromPoint(ev.clientX,ev.clientY), b=el&&el.closest&&el.closest(".dl-c"); if(!b||b.disabled) return; const cur=((daily[b.dataset.d]||{}).s||{})[b.dataset.r]; if(dlPaint?!(cur!=null&&+cur===dlBrush):cur!=null) paintCell(b,dlPaint);});
-  const end=()=>{if(dlPaint==null) return; dlPaint=null; saveDaily(); renderDailyScore([...Array(7)].map((_,i)=>addDays(dlWeek,i))); renderDailyChart(); renderDailyYear(); renderHome();};
+  const end=()=>{if(dlPaint==null) return; if(dlPaint) sayDone(); dlPaint=null; saveDaily(); renderDailyScore([...Array(7)].map((_,i)=>addDays(dlWeek,i))); renderDailyChart(); renderDailyYear(); renderHome();};
   grid.addEventListener("pointerup",end); grid.addEventListener("pointercancel",end);
-  grid.addEventListener("keydown",ev=>{const b=ev.target.closest(".dl-c"); if(!b||b.disabled) return; if(ev.key===" "||ev.key==="Enter"){ev.preventDefault(); const cur=((daily[b.dataset.d]||{}).s||{})[b.dataset.r]; paintCell(b,!(cur!=null&&+cur===dlBrush)); saveDaily(); renderDailyScore([...Array(7)].map((_,i)=>addDays(dlWeek,i))); renderDailyChart(); renderDailyYear();}});
+  grid.addEventListener("keydown",ev=>{const b=ev.target.closest(".dl-c"); if(!b||b.disabled) return; if(ev.key===" "||ev.key==="Enter"){ev.preventDefault(); const cur=((daily[b.dataset.d]||{}).s||{})[b.dataset.r]; const lit=!(cur!=null&&+cur===dlBrush); paintCell(b,lit); if(lit) sayDone(); saveDaily(); renderDailyScore([...Array(7)].map((_,i)=>addDays(dlWeek,i))); renderDailyChart(); renderDailyYear();}});
   document.getElementById("dl-brushes").addEventListener("click",ev=>{const b=ev.target.closest(".dl-brush"); if(!b) return; dlBrush=+b.dataset.b; document.querySelectorAll(".dl-brush").forEach(x=>x.setAttribute("aria-checked",x===b));});
   document.getElementById("dl-prev").addEventListener("click",()=>{dlWeek=addDays(dlWeek,-7); renderDaily();});
   document.getElementById("dl-next").addEventListener("click",()=>{dlWeek=addDays(dlWeek,7); renderDaily();});
@@ -695,7 +716,8 @@ function renderConsole(){
   drawItems();
   document.getElementById("cs-rawtxt").value=JSON.stringify(CUSTOM,null,2);
   document.getElementById("cs-raw").onsubmit=e=>{e.preventDefault(); let o; try{o=JSON.parse(document.getElementById("cs-rawtxt").value||"{}");}catch(err){dstat("That isn't valid JSON: "+err.message,1); return;} if(!o||typeof o!=="object"||Array.isArray(o)){dstat("The top level must be an object.",1); return;} saveCustom(o,"Raw edits applied");};
-  const g=gcfg(); document.getElementById("cs-tok").value=g.token||""; document.getElementById("cs-gid").value=g.id||""; gstat();
+  const g=gcfg(); document.getElementById("cs-tok").value=g.token||""; document.getElementById("cs-gid").value=g.id||"";
+  try{document.getElementById("cs-gstay").checked=!sessionStorage.getItem(GKEY);}catch(e){} gstat();   // a token kept for this tab only stays that way when it is saved again
 }
 const val=id=>{const el=document.getElementById(id); return el?el.value.trim():"";};
 const softArm={};
@@ -720,14 +742,16 @@ function itemSave(e){e.preventDefault(); const f=e.target; const isNew=!f.datase
   const c=clone(CUSTOM); c.items=Object.assign({},c.items,{[id]:Object.assign({},(c.items||{})[id]||{},patch)}); if(!isNew&&LINKS[id]) {/* keep shipped links unless changed */ if(JSON.stringify(links)===JSON.stringify(LINKS[id])) delete c.items[id].links; else LINKS[id]=links;}
   saveCustom(c,(isNew?"Added ":"Saved ")+id);}
 document.getElementById("cs-export")?.addEventListener("click",async()=>{const blob=new Blob([JSON.stringify(bundle(),null,2)],{type:"application/json"}); if(window.artifactHost&&artifactHost.use){const dl=await artifactHost.use("downloads"); if(!dl){dstat("Downloads are not available in this view. Use Sync to keep a copy.",true); return;} try{await dl.save({filename:`${PROFILE.key}-backup-${iso(new Date())}.json`,data:blob}); dstat("Backup saved.");}catch(e){dstat(e&&e.code==="declined"?"Backup not saved.":"Could not save the backup here ("+((e&&e.code)||"error")+").",e&&e.code!=="declined");} return;} const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`${PROFILE.key}-backup-${iso(new Date())}.json`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500); dstat("Backup downloaded.");});
-document.getElementById("cs-import")?.addEventListener("change",async e=>{const f=e.target.files[0]; if(!f) return; try{const o=JSON.parse(await f.text()); if(!o||o.v!==1) throw new Error("not a journal backup"); mergeBundle(o,true); dstat("Imported. Reloading…"); setTimeout(()=>location.reload(),600);}catch(err){dstat("Import failed: "+err.message,1);} e.target.value="";});
+document.getElementById("cs-import")?.addEventListener("change",async e=>{const f=e.target.files[0]; if(!f) return; try{if(f.size>2e7) throw new Error("the file is over 20 MB"); const o=JSON.parse(await f.text()); if(!o||o.v!==1) throw new Error("not a journal backup"); mergeBundle(o,true); dstat("Imported. Reloading…"); setTimeout(()=>location.reload(),600);}catch(err){dstat("Import failed: "+err.message,1);} e.target.value="";});
 document.getElementById("cs-reset")?.addEventListener("click",()=>{if(!confirmSoft("reset","Press Reset again to remove all console edits.")) return; saveCustom({},"Console edits removed");});
 (function(){let m=null; try{m=sessionStorage.getItem(PROFILE.key+"-msg"); sessionStorage.removeItem(PROFILE.key+"-msg");}catch(e){} if(m) setTimeout(()=>dstat(m),50);})();
 
 /* ---------- sync bundle (backup file and Gist share one format) ---------- */
-function bundle(){return {v:1,app:PROFILE.key,saved:new Date().toISOString(),progress:prog,parts,daily,pins,custom:CUSTOM};}
+// always in the same form and order, so two devices holding the same things also write the same file
+function bundle(){return Object.assign({app:PROFILE.key,saved:new Date().toISOString()},cleanBundle({progress:prog,parts,daily,pins,more,custom:CUSTOM}));}
 function mergeBundle(o,force){
-  let changed=false, customChanged=false;
+  o=cleanBundle(o); let changed=false, customChanged=false;
+  Object.entries(o.more||{}).forEach(([kind,xs])=>Object.entries(xs).forEach(([id,x])=>{const l=(more[kind]||{})[id]; if((force||!l||x.u>(l.u||0))&&JSON.stringify(l)!==JSON.stringify(x)){(more[kind]||(more[kind]={}))[id]=x; changed=true;}})); if(changed) keepMore();
   if(o.progress&&typeof o.progress==="object") Object.entries(o.progress).forEach(([id,x])=>{if(!x) return; const l=prog[id]; if(force||!l||(x.u||0)>(l.u||0)){if(JSON.stringify(l)!==JSON.stringify(x)){prog[id]=x; changed=true;}}});
   if(o.parts&&Array.isArray(o.parts.inv)&&Array.isArray(o.parts.buy)&&(force||(o.parts.u||0)>(parts.u||0))&&JSON.stringify(o.parts)!==JSON.stringify(parts)){parts=o.parts; try{localStorage.setItem(PKEY,JSON.stringify(parts));}catch(e){} changed=true;}
   if(o.daily&&typeof o.daily==="object") Object.entries(o.daily).forEach(([k,x])=>{if(!x||typeof x!=="object") return; const l=daily[k]; if(force||!l||(x.u||0)>(l.u||0)){if(JSON.stringify(l)!==JSON.stringify(x)){daily[k]=x; changed=true;}}});
@@ -737,16 +761,18 @@ function mergeBundle(o,force){
   return {changed,customChanged};
 }
 /* ---------- private Gist sync ---------- */
-const gcfg=()=>{try{return JSON.parse(localStorage.getItem(GKEY)||"{}")||{};}catch(e){return {};}};
+// the token stays on this device, or in this tab only when "Stay connected on this device" is unticked
+const gcfg=()=>{for(const s of [()=>localStorage,()=>sessionStorage]) try{const g=JSON.parse(s().getItem(GKEY)||"null"); if(g&&g.token) return g;}catch(e){} return {};};
+const gkeep=(g,stay)=>{try{localStorage.removeItem(GKEY); sessionStorage.removeItem(GKEY);}catch(e){} if(g) try{(stay?localStorage:sessionStorage).setItem(GKEY,JSON.stringify(g));}catch(e){}};
 const GAPI="https://api.github.com/gists";
 let gTimer=null, gBusy=false, gDirty=false, gLast=null, gRead=false; // gRead: the gist has been read since the page started, so writing it is safe
 function gstat(t,bad){const el=document.getElementById("cs-gstat"); const g=gcfg(); if(!el) return; el.classList.toggle("bad",!!bad); el.textContent=t||(g.token&&g.id?`Connected to gist ${g.id.slice(0,8)}…${gLast?" · last sync "+gLast.toLocaleTimeString():""}`:"Not connected. Progress stays in this browser.");}
 async function gfetch(url,opt={}){const g=gcfg(); const r=await fetch(url,Object.assign({cache:"no-store"},opt,{headers:Object.assign({"Accept":"application/vnd.github+json","Authorization":"Bearer "+g.token,"X-GitHub-Api-Version":"2022-11-28"},opt.headers||{})})); if(!r.ok){const e=new Error(r.status===401?"Token rejected (401)":r.status===404?"Gist not found (404)":"GitHub error "+r.status); e.status=r.status; throw e;} return r.json();}
 function markDirty(){ if(syncing) return; gDirty=true; const g=gcfg(); if(!g.token||!g.id) return; clearTimeout(gTimer); gTimer=setTimeout(()=>gRead?pushGist():pullGist(),2500); } // not read yet: read first, which then sends this change too
 let syncing=false;
-async function pushGist(){const g=gcfg(); if(!g.token||!g.id||gBusy||!gRead) return; gBusy=true;
-  try{await gfetch(GAPI+"/"+g.id,{method:"PATCH",body:JSON.stringify({files:{"journal.json":{content:JSON.stringify(bundle())}}})}); gDirty=false; gLast=new Date(); gstat(); if(mode!=="db") setSync(true,"Gist synced");}
-  catch(e){gstat("Push failed: "+e.message,1); if(mode!=="db") setSync(false,"Sync failed");} finally{gBusy=false;}}
+async function pushGist(){const g=gcfg(); if(!g.token||!g.id||gBusy||!gRead) return; gBusy=true; gDirty=false; let sent=false;   // an edit made while this is on its way sets gDirty again
+  try{await gfetch(GAPI+"/"+g.id,{method:"PATCH",body:JSON.stringify({files:{"journal.json":{content:JSON.stringify(bundle())}}})}); sent=true; gLast=new Date(); gstat(); if(mode!=="db") setSync(true,"Gist synced");}
+  catch(e){gDirty=true; gstat("Push failed: "+e.message,1); if(mode!=="db") setSync(false,"Sync failed");} finally{gBusy=false; if(sent&&gDirty) markDirty();}}
 async function pullGist(){const g=gcfg(); if(!g.token||!g.id||gBusy) return; gBusy=true; syncing=true;
   try{const j=await gfetch(GAPI+"/"+g.id); const f=j.files&&j.files["journal.json"]; let o=null;
     if(f){let txt=f.content; if(f.truncated&&f.raw_url) txt=await (await fetch(f.raw_url,{cache:"no-store"})).text(); o=JSON.parse(txt||"{}");}
@@ -754,14 +780,14 @@ async function pullGist(){const g=gcfg(); if(!g.token||!g.id||gBusy) return; gBu
     syncing=false; gRead=true;
     if(o&&o.v===1){const r=mergeBundle(o,false); if(r.customChanged){gBusy=false; location.reload(); return;}}
     gLast=new Date(); gstat(); if(mode!=="db") setSync(true,"Gist synced");
-    gBusy=false; if(!o||gDirty||JSON.stringify(o.progress)!==JSON.stringify(prog)||JSON.stringify(o.daily)!==JSON.stringify(daily)||JSON.stringify(o.parts)!==JSON.stringify(parts)||JSON.stringify(o.pins||{})!==JSON.stringify(pins)) await pushGist();
+    gBusy=false; const mine=bundle(); if(!o||gDirty||["progress","daily","parts","pins","more","custom"].some(k=>JSON.stringify(o[k]||{})!==JSON.stringify(mine[k]||{}))) await pushGist();
   }catch(e){gstat("Pull failed: "+e.message,1); if(mode!=="db") setSync(false,"Sync failed");} finally{gBusy=false; syncing=false;}}
-document.getElementById("cs-gsave")?.addEventListener("click",async()=>{const token=val("cs-tok"), id=val("cs-gid"); if(!token){gstat("Paste a token first.",1); return;}
-  try{localStorage.setItem(GKEY,JSON.stringify({token,id}));}catch(e){} gRead=false;
-  try{ if(!id){gstat("Creating a private gist…"); const j=await gfetch(GAPI,{method:"POST",body:JSON.stringify({description:PROFILE.title+" · journal sync",public:false,files:{"journal.json":{content:JSON.stringify(bundle())}}})}); localStorage.setItem(GKEY,JSON.stringify({token,id:j.id})); gRead=true; document.getElementById("cs-gid").value=j.id; gLast=new Date(); gstat(`Created gist ${j.id}. Paste this ID on your other devices.`); setSync(true,"Gist synced");}
+document.getElementById("cs-gsave")?.addEventListener("click",async()=>{const token=val("cs-tok"), id=val("cs-gid"); if(!token){gstat("Paste a token first.",1); return;} if(id&&!/^[0-9a-f]{5,64}$/i.test(id)){gstat("That isn't a Gist ID: it is the row of letters and digits at the end of the gist's address.",1); return;}
+  const stay=!!document.getElementById("cs-gstay")?.checked; gkeep({token,id},stay); gRead=false;
+  try{ if(!id){gstat("Creating a private gist…"); const j=await gfetch(GAPI,{method:"POST",body:JSON.stringify({description:PROFILE.title+" · journal sync",public:false,files:{"journal.json":{content:JSON.stringify(bundle())}}})}); gkeep({token,id:j.id},stay); gRead=true; document.getElementById("cs-gid").value=j.id; gLast=new Date(); gstat(`Created gist ${j.id}. Paste this ID on your other devices.`); setSync(true,"Gist synced");}
     else {gstat("Syncing…"); await pullGist();}}
   catch(e){gstat("Couldn't connect: "+e.message,1);}});
-document.getElementById("cs-gforget")?.addEventListener("click",()=>{try{localStorage.removeItem(GKEY);}catch(e){} document.getElementById("cs-tok").value=""; document.getElementById("cs-gid").value=""; gstat("Forgotten on this device. Your gist is untouched.");});
+document.getElementById("cs-gforget")?.addEventListener("click",()=>{gkeep(null); document.getElementById("cs-tok").value=""; document.getElementById("cs-gid").value=""; gstat("Forgotten on this device. Your gist is untouched.");});
 if(gcfg().token&&gcfg().id){setSync(false,"Connecting…"); pullGist(); setInterval(()=>{if(!document.hidden) pullGist();},5*60000); document.addEventListener("visibilitychange",()=>{if(!document.hidden) pullGist(); else if(gDirty) pushGist();});}
 
 /* ---------- artifact database hook (artifact pages only) ---------- */
@@ -783,7 +809,7 @@ function stage2Init(){
 }
 (function(){const sel=document.getElementById("cs-bg"); if(!sel) return; let m="loop"; try{m=localStorage.getItem(PROFILE.key+"-bg")||PROFILE.bg||"loop";}catch(e){} sel.value=m==="off"?"off":"loop"; sel.onchange=()=>{try{localStorage.setItem(PROFILE.key+"-bg",sel.value);}catch(e){} scene.setView&&scene.setView(currentView); dstat("Live screen updated.");};})();
 if(window.artifactHost&&artifactHost.use){["cs-sync","cs-data"].forEach(id=>{const el=document.getElementById(id); if(el) el.innerHTML=id==="cs-sync"?'<h2>Sync</h2><p class="cs-note">This copy runs as an artifact and already syncs through your account. Gist sync and backups are available in the GitHub version.</p>':'';}); const d=document.getElementById("cs-data"); if(d) d.hidden=true;}
-window.__J={get scene(){return scene;},ITEMS,PHASES,RES,BOOKS,HARD,COUNTDOWNS,DAILY,PROFILE,TEXT,get daily(){return daily;},get prog(){return prog;},bundle,mergeBundle};
+window.__J={get scene(){return scene;},st,write,show,need,saveMore,sayDone,currentTheme,isLate,linkList,asc,curPhase,nextOpen,countable,phaseItems,openPeek,dstat,REDUCE,BOX,VNAME,get more(){return more;},get today(){return today;},get parts(){return parts;},get view(){return currentView;},ITEMS,PHASES,RES,BOOKS,HARD,COUNTDOWNS,DAILY,PROFILE,TEXT,get daily(){return daily;},get prog(){return prog;},bundle,mergeBundle};
 
 /* =====================================================================
    START YOUR JOURNEY: questions → a journal rebuilt around the answers
@@ -1073,7 +1099,7 @@ function gmConnect(){
 /* Reddit uses the implicit grant: redirect out, come back with #access_token */
 function rdConnect(){
   const c=IB.rd||{}; if(!c.client){ibStatus.rd="Paste your client ID first."; renderInbox(); return;}
-  const st=Math.random().toString(36).slice(2); try{sessionStorage.setItem(PROFILE.key+"-rdstate",st); sessionStorage.setItem(PROFILE.key+"-goto","inbox");}catch(e){}
+  const st=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""); try{sessionStorage.setItem(PROFILE.key+"-rdstate",st); sessionStorage.setItem(PROFILE.key+"-goto","inbox");}catch(e){}
   location.href=`https://www.reddit.com/api/v1/authorize?client_id=${encodeURIComponent(c.client)}&response_type=token&state=${st}&redirect_uri=${encodeURIComponent(location.origin+location.pathname)}&scope=${encodeURIComponent("identity privatemessages history")}`;
 }
 (function rdReturn(){ if(!/access_token=|error=/.test(location.hash)) return; const h=new URLSearchParams(location.hash.slice(1)); let st=null; try{st=sessionStorage.getItem(PROFILE.key+"-rdstate");}catch(e){}
@@ -1089,7 +1115,7 @@ function rdConnect(){
     if(b.dataset.ibrm){const k=b.dataset.ibrm; const keep=(IB[k]||{}).client; IB[k]=keep?{client:keep}:{}; ibSave(); ibItems=ibItems.filter(i=>i.src!==k); ibCacheSave(); ibStatus[k]="Disconnected. The token was removed from this browser."; renderInbox(); return;}
     if(b.dataset.ibshow){IB[b.dataset.ibshow].on=b.checked; ibSave(); renderInbox(); return;}
     if(b.dataset.f){ibFilter=b.dataset.f; renderInbox(); return;}
-    if(b.dataset.pdone){const p=pins[b.dataset.pdone]; p.done=!p.done; p.u=Date.now(); savePins(); renderInbox(); return;}
+    if(b.dataset.pdone){const p=pins[b.dataset.pdone]; p.done=!p.done; if(p.done) sayDone(); p.u=Date.now(); savePins(); renderInbox(); return;}
     if(b.dataset.pdel){const p=pins[b.dataset.pdel]; p.del=true; p.u=Date.now(); savePins(); renderInbox(); return;}
     if(b.id==="ib-refresh"){ibRefresh(); return;}
     if(b.id==="ib-qedit"){ibQEdit=!ibQEdit; b.textContent=ibQEdit?"Done":"Edit"; renderInbox(); return;}
@@ -1105,7 +1131,12 @@ function rdConnect(){
 
 renderAll(); paintToggle(); stage2Init();
 let startView="home"; try{if(sessionStorage.getItem(PROFILE.key+"-goto")){startView=sessionStorage.getItem(PROFILE.key+"-goto"); sessionStorage.removeItem(PROFILE.key+"-goto");}}catch(e){}
+const linked=()=>/^#build-[A-Z]{1,2}\d{1,2}$/.test(location.hash)?"builds":/^#week-\d{4}-W\d{2}$/.test(location.hash)?"public":null;
+if(linked()) startView=linked();
 swap(startView); scene.setView&&scene.setView(startView);
+addEventListener("hashchange",()=>{const v=linked(); if(v){show(v); JMORE[v]?.linked?.();}});
+// works offline: sw.js keeps a copy of what this site has served (not when opened from a folder, or as one file)
+if("serviceWorker" in navigator&&!window.J_INLINE&&/^https?:$/.test(location.protocol)) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 setSync(false,"This browser");
 (async()=>{
   if(!window.artifactHost||!artifactHost.use) return;

@@ -1,0 +1,90 @@
+/* Before you fly: weather against the owner's limits, checklists, batteries, crash reports, and the shelf of standards.
+   The place and the limits stay under their own key in this browser: they are not in the backup or the Gist. */
+"use strict";
+(()=>{
+const {h,fill,btn,head,note,empty,link,nice,rows,form,list,tabs,getJson,ago,day}=JK, {num}=JL;
+const kept=(key,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(PROFILE.key+key)||"{}"));}catch(e){return d;}}, keep=(key,v)=>{try{localStorage.setItem(PROFILE.key+key,JSON.stringify(v)); return true;}catch(e){return false;}};
+const AUTH="https://caab.gov.bd";
+const rule=()=>h("p",{class:"note glass"},h("b",null,"The law comes first. "),"Whether, where and with what you may fly in Bangladesh is decided by the Civil Aviation Authority. This journal doesn’t know the current rules. Confirm before flying: ",link("Civil Aviation Authority of Bangladesh",AUTH),".");
+
+/* ---------- weather ---------- */
+const LIMITS=[["wind","Most wind (m/s)"],["gust","Strongest gust (m/s)"],["rain","Most rain in an hour (mm)"],["chance","Highest chance of rain (%)"]];
+function weather(){
+  const S=kept("-weather",{place:null,limits:{}}), el=h("section"), found=h("div",{"aria-live":"polite"}), out=h("div",{"aria-live":"polite"}), says=h("p",{class:"m-warn",role:"alert"}); let run=0;
+  const save=()=>{if(!keep("-weather",S)) says.textContent="This browser didn’t save that: its storage is full or switched off.";};
+  const where=p=>[p.name,p.area,p.country].filter(Boolean).join(", ");
+  async function search(name){ found.textContent="Searching…"; try{ const r=await getJson("https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name="+encodeURIComponent(name),{hours:720,pick:d=>(d.results||[]).map(x=>({name:x.name,area:x.admin1,country:x.country,lat:+(+x.latitude).toFixed(2),lon:+(+x.longitude).toFixed(2)}))});
+      fill(found,r.data.length?[h("p",{class:"m-note"},"Which one?"),h("div",{class:"p-bar"},r.data.map(p=>btn(where(p),()=>{S.place=p; save(); found.replaceChildren(); draw();},"chip")))]:empty("No place with that name. Try the nearest town.")); }catch(e){fill(found,h("p",{class:"m-warn"},e.message));} }
+  async function look(fresh){ if(!S.place){fill(out,empty("Type a place to see its forecast.")); return;} const me=++run; out.textContent="Asking Open-Meteo…";
+    try{ const r=await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${S.place.lat}&longitude=${S.place.lon}&hourly=wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability,is_day&wind_speed_unit=ms&forecast_days=3&timeformat=unixtime&timezone=auto`,{hours:1,fresh,pick:d=>({off:+d.utc_offset_seconds||0,h:JL.hours(d.hourly)})}); if(me!==run) return; show(r); }
+    catch(e){ if(me===run) fill(out,h("p",{class:"m-warn"},e.message+" No forecast, so no answer: don’t read this as a go."),btn("Try again",()=>look(true))); } }
+  function show(r){
+    const now=Date.now()/1000-3599, hs=r.data.h.filter(x=>x.t>now).slice(0,24).map(x=>({...x,j:JL.judge(x,S.limits)})), at=x=>new Date((x.t+r.data.off)*1000).toISOString().slice(11,16), f=v=>v==null?"none":String(v);
+    if(!hs.length){fill(out,empty("The kept forecast is too old to use."),btn("Get a new one",()=>look(true))); return;}
+    const word=j=>j.go===null?"No answer":j.go?"Within your limits":"No-go", a=hs[0], run3=hs.find((x,i)=>x.sun&&hs[i+1]?.sun&&x.j.go&&hs[i+1].j.go), missing=LIMITS.filter(([k])=>Number.isNaN(num(S.limits[k]))).length;
+    fill(out,h("section",{class:"glass f-now "+(a.j.go===null?"":a.j.go?"ok":"no")},h("span",{class:"b-k"},`${where(S.place)}, the hour from ${at(a)}`),h("p",{class:"m-big"},word(a.j)),h("p",null,a.j.go?`Every limit you set is met.${missing?` ${missing} of 4 limits are empty and weren’t looked at.`:""}`:a.j.go===null&&a.j.why[0]==="no limits set"?"Set your own limits above. Nothing is filled in for you, because the right number depends on your craft and on you.":a.j.why.join("; ")+"."),a.j.go===null?null:h("p",{class:"m-note"},run3?`First two daylight hours in a row within your limits: from ${at(run3)}.`:"No two daylight hours in a row are within your limits in the next 24 hours.")),
+      r.why?h("p",{class:"m-warn"},`${r.why} This is the forecast kept from ${ago(r.at)}.`):null,
+      h("div",{class:"mini-wrap",tabindex:"0",role:"region","aria-label":"Next 24 hours"},h("table",{class:"mini"},h("thead",null,h("tr",null,["Hour","Wind m/s","Gusts m/s","Rain mm","Chance of rain %","Against your limits"].map(c=>h("th",null,c)))),h("tbody",null,hs.map(x=>h("tr",null,h("td",null,at(x),x.sun?"":h("small",null," dark")),h("td",null,f(x.wind)),h("td",null,f(x.gust)),h("td",null,f(x.rain)),h("td",null,f(x.chance)),h("td",{class:x.j.go===null?"":x.j.go?"f-ok":"f-no"},word(x.j)+(x.j.go===false?": "+x.j.why.join("; "):""))))))),
+      h("div",{class:"m-line"},btn("Get it again",()=>look(true)),h("span",{class:"w-speed"},`Fetched ${ago(r.at)}`)));
+  }
+  function draw(){ fill(el,head("Go or no-go","A forecast against limits you set yourself"),rule(),
+      h("form",{class:"m-line",onsubmit:e=>{e.preventDefault(); const v=e.target.elements.place.value.trim(); if(v.length<2){found.textContent="Type at least two letters."; return;} search(v);}},h("label",null,"Place",h("input",{name:"place",maxlength:80,autocomplete:"off",placeholder:S.place?where(S.place):"Town or district"})),h("button",{type:"submit",class:"btn-pill"},"Find it"),S.place?btn("Forget this place",()=>{S.place=null; save(); try{localStorage.removeItem(PROFILE.key+"-cache");}catch(e){} draw();}):null),found,
+      h("div",{class:"m-line"},LIMITS.map(([k,t])=>h("label",null,t,h("input",{type:"number",min:0,step:"any",value:S.limits[k]??"",onchange:e=>{const v=num(e.target.value); if(Number.isNaN(v)||v<0){delete S.limits[k]; e.target.value="";} else S.limits[k]=v; save(); look();}})))),says,out,
+      h("p",{class:"m-note"},"Weather data by ",link("Open-Meteo.com","https://open-meteo.com/"),", ",link("CC BY 4.0","https://creativecommons.org/licenses/by/4.0/"),". It gets the name you type, then the place rounded to about a kilometre, and nothing else. The place and the limits stay in this browser. Each line covers the hour that starts then. The wind is forecast for 10 m above open ground: near buildings and higher up it differs, so look and measure where you stand.")); look(); }
+  draw(); return el;
+}
+
+/* ---------- checklists: work with no connection ---------- */
+const START={
+  c1:["Before the battery goes in",["Props off for any test on the bench","Frame, arms and motor screws tight","Props not chipped, the right way round, nuts tight","Battery strapped, and its lead clear of the props","Transmitter on, right model, its battery charged"]],
+  c2:["Before take-off",["Allowed to fly here today","Wind and rain checked against your limits","People and animals well clear, and told","Level ground, satellites locked if you use GPS","Failsafe tested with the props off","Battery voltage checked, landing voltage decided","Sticks move the right way, flight mode as intended"]],
+  c3:["After landing",["Disarmed before anyone walks up","Battery out, then the transmitter off","Motors and battery felt for heat","Props, arms and screws looked over","Log saved, one line written about the flight"]],
+  c4:["Charging a LiPo",["No swelling, cuts or bent plugs","Charger set to the right type and cell count","Balance lead plugged in","On a surface that can’t burn, nothing burnable near","Someone stays in the room"]]};
+function checks(){
+  const T=kept("-ticks",{}), el=h("section"); let edit=null; const says=h("p",{class:"m-warn",role:"alert"});
+  const all=()=>{const own=J.more.checks||{}; return [...Object.keys(START),...Object.keys(own).filter(k=>!START[k])].filter(k=>!own[k]?.del).map(k=>own[k]?{id:k,name:own[k].name,lines:String(own[k].lines||"").split("\n").filter(Boolean)}:{id:k,name:START[k][0],lines:START[k][1]});};
+  const store=(id,v)=>{if(!J.saveMore("checks",id,v)) says.textContent="This browser’s storage is full, so this wasn’t saved.";};
+  function draw(focus){
+    fill(el,head("Checklists","They work without a connection"),note("A starting set in general words. Change them to fit your craft; its manual and ",link("ArduPilot’s safety page","https://ardupilot.org/copter/docs/safety-multicopter.html")," know more than this list."),says,
+      edit?form([["name","Name","text",{req:1,half:1}],["lines","One check per line","area",{req:1,rows:8}]],edit,{title:edit.id?"Change this checklist":"New checklist",cancel:()=>{edit=null; draw("add");},done:o=>{store(edit.id||JK.uid("c"),o); if(edit.id) delete T[edit.id]; keep("-ticks",T); edit=null; draw("add");}}):btn("New checklist",()=>{edit={}; draw("form");},"btn-ghost",{"data-add":""}),
+      h("div",{class:"f-cards"},all().map(c=>{ const on=new Set(T[c.id]||[]), left=h("small",{role:"status"}), say=()=>{const n=c.lines.length-c.lines.filter(l=>on.has(l)).length; left.textContent=n?`${n} of ${c.lines.length} left`:"All checked"; left.className=n?"":"f-ok";}; say();
+        return h("section",{class:"glass f-card"},h("h3",null,c.name),left,h("ul",null,c.lines.map(l=>h("li",null,h("label",{class:"m-check"},h("input",{type:"checkbox",checked:on.has(l),onchange:e=>{e.target.checked?on.add(l):on.delete(l); T[c.id]=[...on]; keep("-ticks",T); say();}}),l)))),h("div",{class:"m-act"},btn("Clear the ticks",()=>{delete T[c.id]; keep("-ticks",T); draw();},"pt-btn",{"aria-label":"Clear the ticks of "+c.name}),btn("Edit",()=>{edit={id:c.id,name:c.name,lines:c.lines.join("\n")}; draw("form");},"pt-btn",{"aria-label":"Edit "+c.name}),btn("Remove",()=>{const was=J.more.checks?.[c.id]; store(c.id,null); undo=()=>store(c.id,was||{name:c.name,lines:c.lines.join("\n")}); draw("add");},"pt-btn",{"aria-label":"Remove "+c.name}))); })),
+      undo?h("p",{class:"m-undo",role:"status"},"Checklist removed. ",btn("Undo",()=>{undo(); undo=null; draw("add");})):null);
+    if(focus==="form") el.querySelector("form input").focus(); else if(focus) el.querySelector("[data-add]")?.focus(); }
+  let undo=null; draw(); return el;
+}
+
+/* ---------- batteries ---------- */
+const KIND={cycle:"Charged and used",check:"Measured",store:"Put away at storage voltage"};
+function batteries(){
+  const el=h("section"), sum=h("div"), lim=()=>(J.more.settings||{}).batt||{};
+  const packs=list({kind:"batt",title:"Batteries",small:"One line per pack, with a number written on it",add:"Add a battery",pub:false,sort:(a,b)=>String(a.name).localeCompare(String(b.name),undefined,{numeric:true}),fresh:()=>({date:""}),
+    fields:[["name","Name on the pack","text",{req:1,hint:"3S-1"}],["cells","Cells in series","number",{req:1,min:1,step:1}],["mah","Rated capacity (mAh)","number",{min:1}],["startCycles","Cycles before this log","number",{min:0,step:1}],["date","Bought","date"],["note","Note","text",{half:1}],["damaged","Swollen, dented or punctured","check"]],
+    name:x=>x.name,row:x=>[h("b",null,x.name),h("span",null,[`${x.cells}S`,x.mah?x.mah+" mAh":"",x.date?"bought "+nice(x.date):"",x.note].filter(Boolean).join(", "))],none:"No battery here yet. Add the first one and write the same name on the pack.",changed:()=>draw()});
+  const logBox=h("div"); let last="";
+  function draw(){ const ps=rows("batt",(a,b)=>String(a.name).localeCompare(String(b.name),undefined,{numeric:true})), L=rows("battlog"), old=logBox.firstChild; const log=x=>({id:x.id,day:x.date,kind:x.kind,mv:num(x.volt)*1000||0,mohm:num(x.mohm)||0,mah:num(x.mah)||0});
+    fill(sum,ps.length?h("div",{class:"f-cards"},ps.map(p=>{const s=JL.battery(p,L.filter(x=>x.batt===p.id).map(log),{cycles:num(lim().cycles)||0,ohm:num(lim().ohm)||0,cap:num(lim().cap)||0}), idle=s.lastDay?JL.dayGap(s.lastDay,day()):0, rest=s.cellV&&!s.retire&&idle>=2&&(s.cellV>3.9||s.cellV<3.7);
+        return h("section",{class:"glass f-card"+(s.retire?" no":"")},h("h3",null,p.name),h("dl",{class:"f-dl"},[["Cycles",s.cycles],["Last voltage",s.cellV?s.cellV.toFixed(2)+" V a cell":"not measured"],["Resistance",s.grow?s.grow.toFixed(2)+" times the first reading":"needs two readings"],["Capacity left",s.left!=null?Math.round(s.left)+"%":"not measured"]].map(([k,v])=>[h("dt",null,k),h("dd",null,v)])),s.retire?h("p",{class:"f-no"},"Retire it: "+s.why.join("; ")+"."):null,rest?h("p",{class:"f-warn"},`Last seen ${idle} days ago at ${s.cellV.toFixed(2)} V a cell. Rest a LiPo at about 3.8 V a cell, or what its maker prints.`):null);})):null);
+    if(!ps.length){logBox.replaceChildren(); return;} last=ps.some(p=>p.id===last)?last:ps[0].id;
+    if(!old||old.dataset.p!==ps.map(p=>p.id+p.name).join()){ const l=list({kind:"battlog",title:"What happened to them",add:"Add an entry",fresh:()=>({batt:last,kind:"cycle"}),
+      fields:[["batt","Battery","select",{list:ps.map(p=>[p.id,p.name])}],["kind","What","select",{list:Object.entries(KIND)}],["date","Date","date",{req:1}],["volt","Pack voltage (V)","number",{min:0}],["mohm","Resistance (mΩ)","number",{min:0}],["mah","Capacity put back (mAh)","number",{min:0}],["note","Note","text",{half:1}]],
+      before:o=>{last=o.batt; const p=ps.find(x=>x.id===o.batt); return o.volt&&p&&(o.volt/p.cells>4.5||o.volt/p.cells<1)?`${o.volt} V doesn’t fit a ${p.cells}S pack: that’s ${(o.volt/p.cells).toFixed(2)} V a cell.`:null;},
+      name:x=>`${(J.more.batt[x.batt]||{}).name||"removed battery"}, ${nice(x.date)}`,row:x=>[h("b",null,`${(J.more.batt[x.batt]||{}).name||"A removed battery"}: ${KIND[x.kind]||x.kind}`),h("span",null,[nice(x.date),x.volt?x.volt+" V":"",x.mohm?x.mohm+" mΩ":"",x.mah?x.mah+" mAh":"",x.note].filter(Boolean).join(", "))],none:"No entry yet. Add one each time a pack is charged or measured.",changed:draw}); l.dataset.p=ps.map(p=>p.id+p.name).join(); logBox.replaceChildren(l); } }
+  fill(el,packs,sum,logBox,h("details",{class:"m-help"},h("summary",null,"When to retire a pack"),note("Your own numbers; empty means that sign isn’t judged. A swollen or damaged pack is always marked for retirement. Capacity counts only from entries marked “Measured”: what the charger puts back after a full, safe discharge. A top-up after normal use isn’t a measurement."),form([["cycles","Cycles, at most","number",{min:1}],["ohm","Resistance, times the first reading","number",{min:1}],["cap","Capacity, at least (%)","number",{min:1}]],lim(),{done:o=>{if(!J.saveMore("settings","batt",o)) return "This browser’s storage is full."; draw(); return "Saved.";}})));
+  draw(); return el;
+}
+
+/* ---------- crashes ---------- */
+const crashes=()=>list({kind:"crash",title:"Crash reports",small:"What happened, why, and what changed",pub:true,add:"Write a report",lead:"Write it the same day, while you remember the order of things. The change matters most: a report without one means it can happen again.",
+  fields:[["date","Date","date",{req:1}],["craft","Craft","text",{req:1}],["log","Name of the log file","text",{half:1}],["what","What happened, in order","area",{req:1}],["cause","Cause, and how you know","area",{rows:2}],["change","What changed because of it","area",{rows:2}]],
+  before:o=>o.date>day()?"That date is in the future.":null,name:x=>`${x.craft}, ${nice(x.date)}`,row:x=>[h("b",null,`${nice(x.date)}: ${x.craft}`),h("span",null,x.what),h("span",null,"Cause: "+(x.cause||"not known yet")),h("span",{class:x.change?"":"f-warn"},"Change: "+(x.change||"none yet")),x.log?h("small",null,"Log: "+x.log):null],none:"No crash written down. May it stay that way."});
+
+/* ---------- standards ---------- */
+const SHELF=[["Flying",[["Civil Aviation Authority of Bangladesh",AUTH,"The authority that decides who may fly what, and where. Confirm the current rules there before flying."],["PX4: failsafe settings","https://docs.px4.io/main/en/config/safety","What the craft does when the link, the GPS or the battery goes."],["PX4: arming and disarming","https://docs.px4.io/main/en/advanced_config/prearm_arm_disarm","How motors are kept from starting by accident."],["ArduPilot: multicopter safety","https://ardupilot.org/copter/docs/safety-multicopter.html","Habits for flying and for working near props."],["ArduPilot: pre-arm checks","https://ardupilot.org/copter/docs/common-prearm-safety-checks.html","What each refusal to arm means."]]],
+  ["Batteries and transport",[["IEC 62133-2:2017","https://webstore.iec.ch/en/publication/32662","Safety of sealed rechargeable lithium cells and batteries for portable use. Look for it on a pack’s data sheet."],["IATA: batteries by air","https://www.iata.org/en/programs/cargo/dangerous-goods/lithium-batteries/","How lithium batteries may travel. Ask the airline too before you pack one."]]],
+  ["Electronics and software",[["IEC 60529","https://webstore.iec.ch/en/publication/2452","The IP code: what the two digits in IP54 promise about dust and water."],["IEC 61508-1:2010","https://webstore.iec.ch/en/publication/5515","Functional safety: how much proof a system needs when its failure can hurt someone."]]],
+  ["Conventions robots share",[["REP 103","https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst","ROS units and axes: metres, radians, x forward, y left, z up."],["REP 105","https://github.com/ros-infrastructure/rep/blob/master/rep-0105.rst","The names of the frames a mobile robot uses, such as map, odom and base_link."],["MAVLink guide","https://mavlink.io/en/","The messages a drone and its ground station exchange."]]]];
+const shelf=()=>h("section",null,rule(),SHELF.map(([t,xs])=>h("section",null,head(t),h("ul",{class:"m-rows"},xs.map(([n,u,w])=>h("li",null,h("div",{class:"m-row"},link(n,u),h("span",null,w))))))),h("p",{class:"m-note"},"One line each on what a document is for, in this journal’s words, not a summary to rely on. The IEC documents are sold; the pages linked here are the official ones, checked in December 2026."));
+
+let T; JMORE.field={open(host){T=tabs("Before you fly",[{id:"weather",name:"Weather",make:weather},{id:"checks",name:"Checklists",make:checks},{id:"batt",name:"Batteries",make:batteries},{id:"crash",name:"Crashes",make:crashes},{id:"shelf",name:"Rules and standards",make:shelf}]); host.append(T);}};
+})();

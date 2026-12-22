@@ -60,6 +60,22 @@ Python with numpy, scipy, Pillow, fonttools and brotli):
 3. Add the title to `COVERS` in `data/journal.js` at the same place. If the sheet gains a row (six books each), change the
    `calc(var(--h)*N)` height of `background-size` in the books stylesheet to the new number of rows.
 
+## A build page
+
+The quick way: open **Builds**, tick **Owner's view** at the foot, open the build (or **Start its page**), fill in the forms and press **Download**.
+Put the file in `data/builds/`. By hand: copy `data/builds/TEMPLATE.js` to `data/builds/<id>.js` in small letters. Then:
+
+1. For a new build, add its name to `BUILD_FILES` in `data/builds/list.js` and to the same list in `sw.js`.
+2. Photos go in `assets/builds/`; name them in the file with a line saying what they show.
+3. Set `published` to put the build in the feed, run `python tools/build.py`, and commit the build file, the photos and `feed.xml`.
+
+Empty parts are never shown to visitors; in Owner's view they are listed as "to add".
+
+## Weekly logs and the Public page
+
+Write the log on **Record**, and tick *Show this one to visitors* on the entry (the tick appears in Owner's view). On **Public**, tick the kinds to show,
+look at the preview, download `public.js` into `data/`, run `python tools/build.py` and commit `data/public.js` and `feed.xml`.
+
 ## Single-file version
 
 `python tools/build.py` writes `dist/journal.html` with everything inlined, which you can open
