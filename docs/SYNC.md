@@ -21,5 +21,7 @@ Open the site, go to **Console → Sync**, paste the same token **and** the Gist
 - It pushes a few seconds after you change anything.
 - Each progress item, each day of the daily log, the parts list and your console edits carry a timestamp;
   the newer side wins, item by item, so two devices rarely overwrite each other.
-- The token is kept only in that browser's local storage. Use **Forget on this device** on shared computers.
+- Notes, logs, batteries, crash reports and unpublished build pages travel the same way, entry by entry. The weather place, checklist ticks and Owner's view stay on each device.
+- The token is kept only in that browser's local storage. On a shared computer untick **Stay connected on this device**: it then goes when you close the tab. **Forget on this device** removes it at once.
+- Other sites under the same GitHub Pages address share that storage; see `SECURITY.md`.
 - A "secret" gist is unlisted, not encrypted: anyone with its URL can read it, so don't share the gist link.
