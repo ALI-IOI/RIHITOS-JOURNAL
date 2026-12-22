@@ -162,7 +162,7 @@ lTrack.addEventListener("change",renderLearn);
    own: one sheet, assets/covers.avif, and the same subjects in text characters, data/book-art.js; tools/covers/ draws both.
    COVERS in data/journal.js lists the titles in the sheet's order, each with its cloth, foil and text colour; a book that
    isn't in it gets the spare cover, the last one, with its title printed on. */
-let bkEss=false, bkFree=false, bkHide=false, bkQ="", bkPick=null, bkOpen=false;
+let bkEss=false, bkFree=false, bkHide=false, bkQ="", bkPick=null, bkLast=0, bkOpen=false;
 const BK_SPARE=["","#20262C","#FF9A4D","#FFFFFF"];
 const coverAt=b=>{ const i=COVERS.findIndex(c=>b.t.startsWith(c[0])); return i<0?COVERS.length:i; };
 // a book: how it stands is up to the CSS (--h height, --ry turn); the page inside is only made for the ones on the big shelf
@@ -172,42 +172,46 @@ function book3d(b,inside=false){
 }
 const bkList=()=>SHELVES.flatMap(([k])=>BOOKS.filter(b=>b.sh===k&&(!bkEss||b.ess)&&(!bkFree||b.cost==="Free")&&(!bkHide||st(b.id)!==2)&&(!bkQ||(b.t+" "+b.by).toLowerCase().includes(bkQ.toLowerCase()))));
 const bkNext=()=>BOOKS.find(b=>b.ess&&st(b.id)<2)||BOOKS[0];
-const bkAt=list=>Math.max(0,list.findIndex(b=>b.id===(bkPick||bkNext().id)));
+// the chosen book; when a filter has just taken it off the shelf, the one that moved into its place
+const bkAt=list=>{ const i=list.findIndex(b=>b.id===(bkPick||bkNext().id)); return i>=0?i:Math.min(bkPick?bkLast:0,Math.max(0,list.length-1)); };
 const bkInfo=f=>`<h2>${f===bkNext()?"Read next: ":""}${esc(f.t)}</h2><div class="bk-by">${esc(f.by)} · ${esc(f.pub)} · ${esc(f.when)}</div><p>${esc(f.why)}</p><p><b>Read:</b> ${esc(f.read)}</p><div class="bk-act"><a class="btn-pill" href="${safeUrl(f.url)}" target="_blank" rel="noopener">${f.cost==="Free"?"Read it online":"Find the book"}</a>${pillSelect("s",f.id,st(f.id)).replace(` id="s-${esc(f.id)}"`,"")}</div>`;
 function renderBooks(){
   const host=document.getElementById("books"); if(!host) return;
   const done=BOOKS.filter(b=>st(b.id)===2).length, essAll=BOOKS.filter(b=>b.ess), essDone=essAll.filter(b=>st(b.id)===2).length;
   const ae=document.activeElement, focusQ=ae&&ae.id==="bk-q", list=bkList();
+  const back=host.contains(ae)&&!focusQ?(ae.closest(".bk-card")?".bk-card ":"")+ae.localName+(ae.id?"#"+CSS.escape(ae.id):["data-id","data-pick","data-bk"].filter(k=>ae.hasAttribute(k)).map(k=>`[${k}="${CSS.escape(ae.getAttribute(k))}"]`).join("")):null;
   const shelves=SHELVES.map(([k,n])=>{const bs=list.filter(b=>b.sh===k); if(!bs.length) return "";
     return `<div class="bk-shelf"><h2>${esc(n)}</h2><div class="bk-row">${bs.map(b=>`<article class="bk-card"><button type="button" class="bk-take" data-pick="${esc(b.id)}" aria-label="Show ${esc(b.t)} on the shelf">${book3d(b)}</button><div class="bk-info"><div class="bk-tags">${b.ess?'<span class="tag best">★ Essential</span>':""}<span class="tag ${b.cost==="Free"?"free":"paid"}">${b.cost}</span></div><h3>${esc(b.t)}</h3><div class="bk-by">${esc(b.by)} · ${esc(b.pub)}</div><div class="bk-when">${esc(b.when)}</div><p class="bk-read"><b>Read:</b> ${esc(b.read)}</p><div class="bk-act"><a class="lk" href="${safeUrl(b.url)}" target="_blank" rel="noopener" aria-label="Open ${esc(b.t)}">Open</a>${pillSelect("s",b.id,st(b.id))}</div></div></article>`).join("")}</div></div>`;}).join("");
   host.innerHTML=`${list.length?`<section class="bk-room" id="bk-room" aria-label="Bookshelf"><canvas class="bk-wall" id="bk-wall" aria-hidden="true"></canvas>
-    <div class="bk-say" id="bk-say" aria-live="polite"></div>
+    <p class="sr-only" id="bk-live" role="status"></p><div class="bk-say" id="bk-say"></div>
     <div class="bk-rail" id="bk-rail" aria-hidden="true">${list.map((b,i)=>`<div class="bk-slot" data-i="${i}">${book3d(b,true)}</div>`).join("")}</div>
     <div class="bk-edge" aria-hidden="true">${"+----------".repeat(48)}</div>
     <div class="bk-desk"><span class="bk-no" id="bk-no"></span><button type="button" class="bk-step" data-bk="prev" aria-label="Previous book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="bk-step bk-lid" data-bk="open"></button><button type="button" class="bk-step" data-bk="next" aria-label="Next book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><input type="range" id="bk-pos" min="1" max="${list.length}" step="1" aria-label="Book on the shelf"></div></section>`:""}
   <div class="toolbar bk-tools"><input id="bk-q" class="search" type="search" placeholder="Titles or authors" value="${esc(bkQ)}" aria-label="Search books"><button class="chip glass" data-bk="ess" aria-pressed="${bkEss}">★ Essential only</button><button class="chip glass" data-bk="free" aria-pressed="${bkFree}">Free only</button><button class="chip glass" data-bk="hide" aria-pressed="${bkHide}">Hide finished</button><span class="bk-done"><b>${done}</b> of ${BOOKS.length} done ${asc(essDone/essAll.length*100,14)} ${essDone} of ${essAll.length} essentials</span></div>
   ${shelves||'<div class="note glass">No books match these filters.</div>'}`;
   if(list.length){ bkPlace(list,true); bkWall.size(); }
+  if(back) (host.querySelector(back)||host.querySelector('[data-bk="next"]')||document.getElementById("bk-q")).focus({preventScroll:true}); // the redraw replaced the control in use
   if(focusQ){const q=document.getElementById("bk-q"); q.focus(); q.setSelectionRange(q.value.length,q.value.length);}
 }
 /* the whole page takes the colours of the book in front: css/books.css hands --room, --ink and --counter to the site's own
    colours while Books is open. In the dark theme the cloth is deepened, so the page stays a dark one. Returns the colour of the art. */
 const bkRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), bkLum=h=>bkRgb(h).reduce((s,v,i)=>s+[.2126,.7152,.0722][i]*Math.pow(v/255,2.2),0);
-const bkMeta=document.querySelector('meta[name="theme-color"]'), bkBar=bkMeta?.content; let bkCols=BK_SPARE;
+const bkMeta=document.querySelector('meta[name="theme-color"]');
+let bkCols=BK_SPARE;
 function bkPaint(cols=bkCols){
   bkCols=cols; const [,cloth,foil,ink]=cols, r=document.documentElement, dark=r.dataset.theme!=="light";
   const k=bkLum(cloth)>.4?.24:.42, room=dark?"#"+bkRgb(cloth).map((v,i)=>Math.round(v*k+[11,14,16][i]*(1-k)).toString(16).padStart(2,"0")).join(""):cloth, text=dark?"#FFFFFF":ink;
   r.style.setProperty("--room",room); r.style.setProperty("--ink",text); r.style.setProperty("--counter",text==="#FFFFFF"?"#000":"#fff"); r.classList.toggle("ink-dark",text!=="#FFFFFF");
-  const art=dark&&bkLum(cloth)>bkLum(foil)?cloth:foil; r.style.setProperty("--foil",art); if(bkMeta) bkMeta.content=r.classList.contains("on-books")?room:bkBar; return art;
+  const art=dark&&bkLum(cloth)>bkLum(foil)?cloth:foil; r.style.setProperty("--foil",art); if(bkMeta) bkMeta.content=r.classList.contains("on-books")?room:getComputedStyle(document.body).backgroundColor; return art;
 }
-new MutationObserver(()=>{ bkWall.tint(bkPaint()); }).observe(document.documentElement,{attributeFilter:["data-theme","class"]});
+new MutationObserver(()=>{ bkWall.tint(bkPaint()); bkWall.fit(); }).observe(document.documentElement,{attributeFilter:["data-theme","class"]});
 // stand the shelf around the chosen book: it steps forward and its neighbours turn towards it
 function bkPlace(list,still=false){
-  const at=bkAt(list), f=list[at], n=list.length, room=document.getElementById("bk-room"), i=coverAt(f); room.classList.toggle("is-open",bkOpen); const art=bkPaint(COVERS[i]||BK_SPARE);
+  const at=bkAt(list), f=list[at], n=list.length, room=document.getElementById("bk-room"), i=coverAt(f); bkPick=f.id; bkLast=at; room.classList.toggle("is-open",bkOpen); const art=bkPaint(COVERS[i]||BK_SPARE);
   room.querySelectorAll(".bk-slot").forEach((s,k)=>{ let d=k-at; if(n>10){ if(d>n/2) d-=n; if(d<-n/2) d+=n; } const far=Math.abs(d); s.style.setProperty("--d",d); s.style.setProperty("--a",far); s.classList.toggle("is-on",!d); s.classList.toggle("is-far",far>5); const b=s.firstElementChild; b.style.removeProperty("--ry"); b.style.removeProperty("--rx"); });
   const say=document.getElementById("bk-say"); if(say.dataset.id!==f.id||still){ say.dataset.id=f.id; say.innerHTML=bkInfo(f); }
   document.getElementById("bk-no").textContent=`${String(at+1).padStart(2,"0")}/${String(n).padStart(2,"0")}`; room.querySelector(".bk-lid").textContent=bkOpen?"Close":"Open";
-  const p=document.getElementById("bk-pos"); p.value=at+1; p.setAttribute("aria-valuetext",f.t); bkWall.show(i,art,still);
+  const p=document.getElementById("bk-pos"); p.value=at+1; p.setAttribute("aria-valuetext",f.t); if(!still&&document.activeElement!==p) document.getElementById("bk-live").textContent=`${f.t}, ${at+1} of ${n}`; bkWall.show(i,art,still);
 }
 function bkGo(i){ const l=bkList(); if(!l.length) return; bkPick=l[(i+l.length)%l.length].id; bkOpen=false; bkPlace(l); }
 const bkStep=d=>bkGo(bkAt(bkList())+d);
@@ -229,6 +233,7 @@ const bkWall=(()=>{
     if(busy) raf=requestAnimationFrame(tick); }
   return {
     size(){ const c=document.getElementById("bk-wall"), page=document.documentElement; if(!c) return; page.style.setProperty("--vw",page.clientWidth+"px"); /* 100vw would count the scrollbar */ if(!c.clientWidth) return; const d=Math.min(2,devicePixelRatio||1); cw=Math.max(4,Math.round(c.clientWidth*d/W)); ch=Math.round(c.clientHeight*d/H); c.width=cw*W; c.height=ch*H; ink(); paint(true); },
+    fit(){ const w=document.getElementById("bk-wall")?.clientWidth; if(w&&Math.max(4,Math.round(w*Math.min(2,devicePixelRatio||1)/W))!==cw) this.size(); }, // the window changed while another page was open
     tint(col){ if(col===color) return; color=col; if(wall()){ ink(); paint(true); } },
     show(i,col,still){ const g=grid(i); if(still||REDUCE){ cancelAnimationFrame(raf); raf=0; now=to=g; color=col; if(wall()){ ink(); paint(true); } return; } this.tint(col); from=now; to=g; t0=performance.now(); last=-1; if(!raf) raf=requestAnimationFrame(tick); }
   };
@@ -244,13 +249,13 @@ document.addEventListener("input",e=>{ if(e.target.id==="bk-q"){bkQ=e.target.val
 document.addEventListener("keydown",e=>{ if(!e.target.closest?.("#bk-room")||e.target.matches("input,select")) return; const d={ArrowLeft:-1,ArrowRight:1}[e.key]; if(d){ e.preventDefault(); bkStep(d); } });
 // on the shelf: drag sideways to move along it, tap a book to take it, tap the front one to open it; with a mouse, drag the front one to turn it
 document.addEventListener("pointerdown",e=>{
-  const rail=e.target.closest("#bk-rail"); if(!rail||e.button) return; const slot=e.target.closest(".bk-slot"), front=slot&&slot.classList.contains("is-on"), turn=front&&e.pointerType==="mouse", b=slot&&slot.firstElementChild, x0=e.clientX, y0=e.clientY; let moved=0, at=0;
+  const rail=e.target.closest("#bk-rail"); if(!rail||e.button) return; const slot=e.target.closest(".bk-slot"), front=slot&&slot.classList.contains("is-on"), turn=front&&e.pointerType==="mouse", b=slot&&slot.firstElementChild, x0=e.clientX, y0=e.clientY; let moved=0, at=0; const drag=new AbortController();
   const cs=b&&getComputedStyle(b), ry=cs?parseFloat(cs.getPropertyValue("--ry")):0, rx=cs?parseFloat(cs.getPropertyValue("--rx")):0; rail.setPointerCapture(e.pointerId);
   const move=m=>{ const dx=m.clientX-x0; moved=Math.max(moved,Math.hypot(dx,m.clientY-y0)); if(moved<6) return;
     if(turn){ rail.classList.add("is-held"); b.style.setProperty("--ry",(ry+dx*.6).toFixed(1)+"deg"); b.style.setProperty("--rx",Math.max(-30,Math.min(30,rx-(m.clientY-y0)*.35)).toFixed(1)+"deg"); }
     else { const s=Math.round(-dx/110); if(s!==at){ bkStep(s-at); at=s; } } };
-  const end=u=>{ rail.classList.remove("is-held"); rail.removeEventListener("pointermove",move); if(u.type==="pointerup"&&moved<6&&slot) front?bkLid():bkGo(+slot.dataset.i); };
-  rail.addEventListener("pointermove",move); rail.addEventListener("pointerup",end,{once:true}); rail.addEventListener("pointercancel",end,{once:true});
+  const end=u=>{ rail.classList.remove("is-held"); drag.abort(); if(u.type==="pointerup"&&moved<6&&slot) front?bkLid():bkGo(+slot.dataset.i); };
+  for(const [k,f] of [["pointermove",move],["pointerup",end],["pointercancel",end]]) rail.addEventListener(k,f,{signal:drag.signal});
 });
 document.addEventListener("wheel",e=>{ if(!e.target.closest?.("#bk-room")||Math.abs(e.deltaX)<=Math.abs(e.deltaY)) return; e.preventDefault(); if(e.timeStamp-(bkGo.t||0)<160||Math.abs(e.deltaX)<8) return; bkGo.t=e.timeStamp; bkStep(Math.sign(e.deltaX)); },{passive:false});
 

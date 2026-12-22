@@ -356,7 +356,7 @@ const LINKS={
  CR2:[["C++ Institute exams","https://cppinstitute.org/certification-exams"]],
  CR3:[["ROS 2 skills certification","https://discourse.openrobotics.org/t/new-ros-2-skills-certification-courses/42181"],["The Construct","https://www.theconstruct.ai/"]],
  CR4:[["JLPT official site","https://www.jlpt.jp/e/"]],
- CR5:[["Days to IELTS","https://ielts.org/"]],
+ CR5:[["IELTS","https://ielts.org/"]],
  CR6:[["JLPT official site","https://www.jlpt.jp/e/"]],
  CR7:[["Jetson AI Specialist","https://blogs.nvidia.com/blog/jetson-ai-specialists-certification-program"]],
  PF1:[["GitHub profile README","https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/customizing-your-profile/managing-your-profile-readme"]],

@@ -25,4 +25,4 @@ My Flight Path 2029 tracker: Arduino → ESP32 → ROS 2 → drones → a resear
 2. `scene/src/flight.js` is the flight, the gates and the camera; `scene/src/ascii.js` turns the picture into characters.
 3. `cd scene && npm ci && npm run build`.
 
-Code: MIT licence, see `LICENSE`. `vendor/scene.js` contains [three.js](https://threejs.org) (MIT). The fonts, Chakra Petch in `fonts` and JetBrains Mono in `ds/fonts`, are under the SIL Open Font License 1.1, see the `OFL-*.txt` files beside them.
+Code: MIT licence, see `LICENSE`. `vendor/scene.js` contains [three.js](https://threejs.org) (MIT, `vendor/three-LICENSE.txt`). The fonts, Chakra Petch in `fonts` and JetBrains Mono in `ds/fonts`, are under the SIL Open Font License 1.1, see the `OFL-*.txt` files beside them.
