@@ -59,3 +59,8 @@ test("feed.xml is what tools/build.py makes from the published builds and logs",
   const before = read("feed.xml"), py = process.platform === "win32" ? "python" : "python3";
   assert.equal(spawnSync(py, ["tools/build.py", "--no-3d"], { cwd: new URL("../", import.meta.url) }).status, 0); assert.equal(read("feed.xml"), before, "run python tools/build.py and commit feed.xml");
 });
+
+test("the QR panel stacks on a phone: its narrow rule is as strong as the two-column one it replaces", () => {
+  const rules = [...read("css/more.css").matchAll(/([^{}\n]*\.p-share[^{}]*)\{grid-template-columns|([^{}\n]*\.p-share[^{}]*)\{display:grid/g)].map(m => (m[1] || m[2]).trim());
+  assert.deepEqual(rules, [".p-share:not([hidden])", ".p-share:not([hidden])"]);
+});
